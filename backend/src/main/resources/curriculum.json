@@ -1,0 +1,1762 @@
+[
+ {
+  "code": "23PCEC301",
+  "name": "ELECTRONIC CIRCUITS AND APPLICATIONS",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Interpret the characteristics of JFET and MOSFET",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Analyze parameters of JFET and MOSFET towards its application as an Amplifier",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Illustrate the significance of internal stages of Op-Amp, Interpret and calculate performance parameters of Op Amp",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Design and Analyze the performance of Op Amp applications",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC302",
+  "name": "SIGNALS AND SYSTEMS",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Classify basic Signals and Systems based on characteristics",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Apply operations on signals in Continuous Time and Discrete Time Domain",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Apply Mathematical Transforms on signals",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Analyse signals and systems in the Time and Frequency Domain",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC303",
+  "name": "DIGITAL ELECTRONICS",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Design and analyse combinational logic circuits using basic logic gates and with MSI devices",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Design and analyse synchronous sequential logic circuits with Flip-Flops and with MSI devices",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Build combinational logic circuits using Programmable Logic Devices",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Understand the operating characteristics of digital IC Logic Families",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC304",
+  "name": "DATA STRUCTURES AND ALGORITHMS",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Demonstrate proficiency in simple numerical algorithms",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Implement different sorting and searching algorithms and compare their complexities",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Infer to the modelled data structures from the premise of the baseline models",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Select and implement appropriate algorithms and data structures",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23VEC301",
+  "name": "UNIVERSAL HUMAN VALUES II",
+  "type": "Theory (VEC)",
+  "year": "SY",
+  "semester": 3,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Understand the significance of value inputs in formal education and start applying them in their life and profession",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Distinguish between values and skills, happiness and accumulation of physical facilities, the Self and the Body, Intention and Competence of an individual, etc.",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Analyze the value of harmonious relationship based on trust and respect in their life and profession",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Examine the role of a human being in ensuring harmony in society and nature.",
+    "placeholder": false
+   },
+   {
+    "n": 5,
+    "text": "Apply the understanding of ethical conduct to formulate the strategy for ethical life and profession.",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23AEC301",
+  "name": "DESIGN THINKING",
+  "type": "Theory (AEC)",
+  "year": "SY",
+  "semester": 3,
+  "credits": 2,
+  "ise": 50,
+  "ese": 0,
+  "prOr": 0,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Apply the design process for real world problems.",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Apply types of thinking ideas into visuals or prototypes.",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Analyze problems with various methods and approaches for innovative user centric solutions.",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Recommend a solution based on stages of Design Thinking.",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC301L",
+  "name": "ELECTRONIC CIRCUITS AND APPLICATIONS LAB",
+  "type": "Laboratory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 1,
+  "ise": 0,
+  "ese": 0,
+  "prOr": 25,
+  "total": 25,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Interpret characteristics of JFET and MOSFET",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Design biasing circuits for JFET amplifier and analyse performance of JFET amplifier",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Build Op-Amp based circuits and analyse their performance",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC303L",
+  "name": "DIGITAL ELECTRONIC LAB",
+  "type": "Laboratory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Design Combinational Logic Circuits",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Design Sequential Logic Circuits",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Design Finite State Machines",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Use Hardware Description Language to model digital circuits and verify the model through simulation",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC304L",
+  "name": "DATA STRUCTURES AND ALGORITHMS LAB",
+  "type": "Laboratory",
+  "year": "SY",
+  "semester": 3,
+  "credits": 1,
+  "ise": 0,
+  "ese": 0,
+  "prOr": 25,
+  "total": 25,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Utilize the principal algorithms of sorting and searching on the given data.",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Implement the linear data structures like arrays, records and linked lists.",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Implement stacks & queues on the premise of the baseline models.",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Build, represent and traverse non-linear data structures.",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC401",
+  "name": "DIGITAL COMMUNICATION",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 4,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Illustrate digital representation of message signal with and without modulation",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Interpret the techniques for digital transmission of signals and information theory concepts",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Apply source coding techniques for data compression",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Analyse Baseband, Bandpass and Spread spectrum techniques for the transmission of digital signals",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC402",
+  "name": "SENSORS AND ACTUATORS",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 4,
+  "credits": 2,
+  "ise": 25,
+  "ese": 25,
+  "prOr": 0,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the working principles of sensors and actuators",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Select appropriate sensors and actuators for given applications",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Analyze characteristics of sensors and actuators",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Make use of sensors and actuators with a Controller module for real-life applications",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC403",
+  "name": "MACHINE LEARNING",
+  "type": "Theory",
+  "year": "SY",
+  "semester": 4,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Elaborate machine learning concepts and algorithms",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Interpret machine learning design flow",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Apply machine learning concepts and algorithms for regression, classification, and clustering problems",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Analyse the performance of machine learning algorithms",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23CEP401",
+  "name": "COMMUNITY ENGAGEMENT PROJECT",
+  "type": "Project",
+  "year": "SY",
+  "semester": 4,
+  "credits": 2,
+  "ise": 50,
+  "ese": 0,
+  "prOr": 0,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "To define problem statement for identified community",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "To select method for data collection",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "To analyze the collected data",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "To conclude / summarize overall learning from the project and communicate it to the stakeholders",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23MmEC401",
+  "name": "STATISTICAL ANALYSIS for HEALTHCARE DATA",
+  "type": "Minor",
+  "year": "SY",
+  "semester": 4,
+  "credits": 4,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Compute statistical measures for healthcare data",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Apply probability distribution models for healthcare data",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Analyze healthcare data using hypothesis tests",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Analyze healthcare data using multivariate analysis techniques",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23VSECEC401",
+  "name": "OBJECT ORIENTED PROGRAMMING LAB",
+  "type": "Laboratory (VSEC)",
+  "year": "SY",
+  "semester": 4,
+  "credits": 2,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Implement programs in Java utilizing the basic constructs.",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Apply the concepts of Encapsulation and instances.",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Utilize the concepts of the String class and Inheritance.",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Apply the concept of exception handling and multithreading.",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23EEM401",
+  "name": "ENTREPRENEURSHIP DEVELOPMENT",
+  "type": "Theory (EEM)",
+  "year": "SY",
+  "semester": 4,
+  "credits": 4,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Identify entrepreneurial opportunities and develop entrepreneurial skills",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Analyze the customer segments and create a compelling value proposition for solution",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Develop Business Model along with Minimum Viable Product for testing",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Create a Pitch deck with effective presentation",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC401L",
+  "name": "DIGITAL COMMUNICATION LAB",
+  "type": "Laboratory",
+  "year": "SY",
+  "semester": 4,
+  "credits": 1,
+  "ise": 0,
+  "ese": 0,
+  "prOr": 25,
+  "total": 25,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Measure performance parameters of waveform coding techniques.",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Simulate data format techniques.",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Compare and measure bit rate of digital modulation techniques.",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Interpret the PN sequence generation and spread spectrum techniques.",
+    "placeholder": false
+   },
+   {
+    "n": 5,
+    "text": "Apply source coding techniques for data compression.",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC403L",
+  "name": "MACHINE LEARNING LAB",
+  "type": "Laboratory",
+  "year": "SY",
+  "semester": 4,
+  "credits": 1,
+  "ise": 0,
+  "ese": 0,
+  "prOr": 25,
+  "total": 25,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Apply data visualization and statistical summary to understand the data",
+    "placeholder": false
+   },
+   {
+    "n": 2,
+    "text": "Implement a regression algorithm to solve a real-world problem",
+    "placeholder": false
+   },
+   {
+    "n": 3,
+    "text": "Implement a classification algorithm to solve a real-world problem",
+    "placeholder": false
+   },
+   {
+    "n": 4,
+    "text": "Implement a clustering algorithm to solve a real-world problem",
+    "placeholder": false
+   }
+  ]
+ },
+ {
+  "code": "23PCEC501",
+  "name": "VLSI Design",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of VLSI Design",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of VLSI Design to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in VLSI Design",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of VLSI Design",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in VLSI Design for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC502",
+  "name": "Digital Image Processing",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 2,
+  "ise": 25,
+  "ese": 25,
+  "prOr": 0,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Digital Image Processing",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Digital Image Processing to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Digital Image Processing",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Digital Image Processing",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC503",
+  "name": "Digital Signal Processing",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 4,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Digital Signal Processing",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Digital Signal Processing to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Digital Signal Processing",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Digital Signal Processing",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Digital Signal Processing for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC504",
+  "name": "Microcontroller and Applications",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Microcontroller and Applications",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Microcontroller and Applications to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Microcontroller and Applications",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Microcontroller and Applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501A",
+  "name": "DBMS",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Dbms",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Dbms to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Dbms",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Dbms",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501B",
+  "name": "Mobile Communication",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Mobile Communication to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Mobile Communication for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501C",
+  "name": "Internet of Things",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Internet of Things",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Internet of Things to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Internet of Things",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Internet of Things",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501D",
+  "name": "Introduction to Hydraulic Systems",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Introduction to Hydraulic Systems",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Introduction to Hydraulic Systems to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Introduction to Hydraulic Systems",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Introduction to Hydraulic Systems",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Introduction to Hydraulic Systems for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23MmEC501",
+  "name": "Biomedical Signal Acquisition and Data Analysis",
+  "type": "Minor",
+  "year": "TY",
+  "semester": 5,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Biomedical Signal Acquisition and Data Analysis to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC501L",
+  "name": "VLSI Design Lab",
+  "type": "Laboratory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of VLSI Design",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in VLSI Design using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in VLSI Design",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in VLSI Design",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC504L",
+  "name": "Microcontroller and Applications Lab",
+  "type": "Laboratory",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Microcontroller and Applications",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Microcontroller and Applications using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Microcontroller and Applications",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Microcontroller and Applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501LA",
+  "name": "DBMS Lab",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of DBMS",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in DBMS using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in DBMS",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in DBMS",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501LB",
+  "name": "Mobile Communication Lab",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Mobile Communication using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Mobile Communication",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Document and communicate the outcomes of experiments in Mobile Communication effectively",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501LC",
+  "name": "Internet of Things Lab",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Internet of Things",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Internet of Things using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Internet of Things",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Internet of Things",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC501LD",
+  "name": "Introduction to Hydraulics Systems Lab",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Introduction to Hydraulics Systems",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Introduction to Hydraulics Systems using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Introduction to Hydraulics Systems",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Introduction to Hydraulics Systems",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Document and communicate the outcomes of experiments in Introduction to Hydraulics Systems effectively",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23MmEC501L",
+  "name": "Biomedical Signal Acquisition and Data Analysis Lab",
+  "type": "Laboratory (Minor)",
+  "year": "TY",
+  "semester": 5,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Biomedical Signal Acquisition and Data Analysis using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Biomedical Signal Acquisition and Data Analysis",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC601",
+  "name": "Broadband Communication Systems",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Broadband Communication Systems",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Broadband Communication Systems to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Broadband Communication Systems",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Broadband Communication Systems",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Broadband Communication Systems for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC602",
+  "name": "Embedded Processors",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Embedded Processors",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Embedded Processors to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Embedded Processors",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Embedded Processors",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC603",
+  "name": "Artificial Intelligence",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Artificial Intelligence",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Artificial Intelligence to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Artificial Intelligence",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Artificial Intelligence",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC604",
+  "name": "Computer Networks",
+  "type": "Theory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Computer Networks",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Computer Networks to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Computer Networks",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Computer Networks",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Computer Networks for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601A",
+  "name": "CONTROL AND AUTOMATION",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Control And Automation",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Control And Automation to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Control And Automation",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Control And Automation",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEE601B",
+  "name": "ELECTROMAGNETIC WAVES AND RADIATING SYSTEMS",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Electromagnetic Waves And Radiating Systems to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Electromagnetic Waves And Radiating Systems for real-world applications",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601C",
+  "name": "ROBOTICS",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Robotics",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Robotics to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Robotics",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Robotics",
+    "placeholder": true
+   },
+   {
+    "n": 5,
+    "text": "Evaluate and select suitable approaches and tools in Robotics for real-world applications",
+    "placeholder": true
+   },
+   {
+    "n": 6,
+    "text": "Develop a case study in Robotics and communicate the outcomes",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601D",
+  "name": "POWER ELECTRONICS",
+  "type": "Programme Elective",
+  "year": "TY",
+  "semester": 6,
+  "credits": 3,
+  "ise": 50,
+  "ese": 50,
+  "prOr": 0,
+  "total": 100,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Power Electronics",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Power Electronics to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Power Electronics",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Power Electronics",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23MmEC601",
+  "name": "Deep Learning in Healthcare",
+  "type": "Minor",
+  "year": "TY",
+  "semester": 6,
+  "credits": 2,
+  "ise": 25,
+  "ese": 25,
+  "prOr": 0,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Explain the fundamental concepts and principles of Deep Learning in Healthcare",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Apply the techniques of Deep Learning in Healthcare to solve engineering problems",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze the performance of systems and methods in Deep Learning in Healthcare",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Design solutions for given requirements using concepts of Deep Learning in Healthcare",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC602L",
+  "name": "Embedded Processors Lab",
+  "type": "Laboratory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Embedded Processors",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Embedded Processors using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Embedded Processors",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Embedded Processors",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PCEC603L",
+  "name": "Artificial Intelligence Lab",
+  "type": "Laboratory",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Artificial Intelligence",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Artificial Intelligence using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Artificial Intelligence",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Artificial Intelligence",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601DL",
+  "name": "POWER ELECTRONICS LAB",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Power Electronics",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Power Electronics using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Power Electronics",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Power Electronics",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23VSECEC601L",
+  "name": "Java Programming Lab",
+  "type": "Laboratory (VSEC)",
+  "year": "TY",
+  "semester": 6,
+  "credits": 2,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Java Programming",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Java Programming using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Java Programming",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Java Programming",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601LC",
+  "name": "ROBOTIC LAB",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Robotic",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Robotic using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Robotic",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Robotic",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PEEC601LB",
+  "name": "ELECTROMAGNETIC WAVES AND RADIATING SYSTEMS LAB",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Electromagnetic Waves And Radiating Systems using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Electromagnetic Waves And Radiating Systems",
+    "placeholder": true
+   }
+  ]
+ },
+ {
+  "code": "23PECEC601AL",
+  "name": "CONTROL AND AUTOMATION LAB",
+  "type": "Programme Elective Lab",
+  "year": "TY",
+  "semester": 6,
+  "credits": 1,
+  "ise": 25,
+  "ese": 0,
+  "prOr": 25,
+  "total": 50,
+  "outcomes": [
+   {
+    "n": 1,
+    "text": "Perform experiments to demonstrate the fundamental concepts of Control And Automation",
+    "placeholder": true
+   },
+   {
+    "n": 2,
+    "text": "Implement and test solutions for given problems in Control And Automation using appropriate tools",
+    "placeholder": true
+   },
+   {
+    "n": 3,
+    "text": "Analyze and interpret the results of experiments in Control And Automation",
+    "placeholder": true
+   },
+   {
+    "n": 4,
+    "text": "Develop a working mini-application or case study in Control And Automation",
+    "placeholder": true
+   }
+  ]
+ }
+]

@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: cotrack
+  datasource:
+    # The database "cotrack" is created automatically if the MySQL user is allowed to.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cotrack?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Kolkata
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  jackson:
+    default-property-inclusion: always
+
+cotrack:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
