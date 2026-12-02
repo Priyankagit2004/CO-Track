@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, errorMessage } from "../api";
-import type { Attainment, Settings } from "../types";
+import type { Attainment, MappingMatrix, Settings } from "../types";
 import type { ViewProps } from "../App";
+import { detectBloom } from "../utils/bloom";
 
 const f2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2));
 
 export default function AttainmentView({ course, notify }: ViewProps) {
   const [data, setData] = useState<Attainment | null>(null);
+  const [matrix, setMatrix] = useState<MappingMatrix | null>(null);
   const [form, setForm] = useState<{ pass: string; l1: string; l2: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    if (!course) return setData(null);
+    if (!course) {
+      setData(null);
+      setMatrix(null);
+      return;
+    }
     try {
-      const d = await api.attainment(course.id);
+      const [d, m] = await Promise.all([api.attainment(course.id), api.matrix(course.id)]);
       setData(d);
+      setMatrix(m);
       setForm({ pass: String(d.settings.passPercent), l1: String(d.settings.level1Upper), l2: String(d.settings.level2Upper) });
     } catch (e) {
       notify(await errorMessage(e), "error");
@@ -24,6 +31,7 @@ export default function AttainmentView({ course, notify }: ViewProps) {
 
   useEffect(() => {
     setData(null);
+    setMatrix(null);
     setForm(null);
     load();
   }, [load]);
@@ -99,7 +107,7 @@ export default function AttainmentView({ course, notify }: ViewProps) {
             <button className="btn-primary" disabled={busy} onClick={save}>Save &amp; recalculate</button>
           </div>
           <p className="mt-3 text-xs text-muted">
-            P = % of <b>all</b> students (absentees included) who reached the pass %. Final CO level = simple average of the CO's level over all uploaded assessments.
+            P = % of <b>all</b> students (absentees included) who reached the pass %. Final CO level = simple average of the CO&apos;s level over all uploaded assessments.
           </p>
         </section>
       )}
@@ -118,36 +126,108 @@ export default function AttainmentView({ course, notify }: ViewProps) {
             <thead>
               <tr>
                 <th className="th w-14">CO</th>
+                <th className="th w-28">Bloom&apos;s</th>
                 <th className="th">Description</th>
                 {data.assessments.map((a) => (
                   <th key={a} className="th text-center">{a} <span className="normal-case">(% passed · lvl)</span></th>
                 ))}
-                {/* column is intentionally named exactly "level" */}
                 <th className="th w-20 text-center normal-case">level</th>
               </tr>
             </thead>
             <tbody>
-              {data.coAttainment.map((co) => (
-                <tr key={co.coNumber}>
-                  <td className="td font-medium text-navy">CO{co.coNumber}</td>
-                  <td className="td">{co.description}</td>
-                  {data.assessments.map((a) => {
-                    const p = co.perAssessment.find((x) => x.assessment === a);
-                    return (
-                      <td key={a} className="td text-center text-xs" title={p ? `${p.passed} of ${p.totalStudents} passed (${p.absent} absent), max ${p.maxMarks}` : "CO not assessed here"}>
-                        {p ? `${p.percentPassed.toFixed(1)}% · ${p.level}` : "–"}
-                      </td>
-                    );
-                  })}
-                  <td className="td text-center text-base font-semibold text-navy">{f2(co.level)}</td>
-                </tr>
-              ))}
+              {data.coAttainment.map((co) => {
+                const bloom = detectBloom(co.description);
+                return (
+                  <tr key={co.coNumber}>
+                    <td className="td font-medium text-navy">CO{co.coNumber}</td>
+                    <td className="td">
+                      <span className="rounded border border-line bg-page px-1.5 py-0.5 text-[11px] font-medium text-navy">
+                        {bloom.level} · {bloom.label}
+                      </span>
+                    </td>
+                    <td className="td">{co.description}</td>
+                    {data.assessments.map((a) => {
+                      const p = co.perAssessment.find((x) => x.assessment === a);
+                      return (
+                        <td key={a} className="td text-center text-xs" title={p ? `${p.passed} of ${p.totalStudents} passed (${p.absent} absent), max ${p.maxMarks}` : "CO not assessed here"}>
+                          {p ? `${p.percentPassed.toFixed(1)}% · ${p.level}` : "–"}
+                        </td>
+                      );
+                    })}
+                    <td className="td text-center text-base font-semibold text-navy">{f2(co.level)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </section>
       )}
 
-      {/* PO */}
+      {/* Achieved CO x PO Attainment Matrix ((CO Level x Weight) / 3) */}
+      {data && matrix && (
+        <section className="card overflow-x-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <span className="text-sm font-semibold text-navy">Achieved CO–PO Attainment Matrix</span>
+            <span className="text-xs text-muted">Cell formula: (CO Level × Approved Mapping Weight) ÷ 3</span>
+          </div>
+          <table className="w-full min-w-[760px]">
+            <thead>
+              <tr>
+                <th className="th w-16">CO</th>
+                <th className="th w-20 text-center">CO Lvl</th>
+                {data.poAttainment.map((p) => (
+                  <th key={p.po} className="th text-center" title={p.title}>{p.po}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.coAttainment.map((co) => {
+                const mRow = matrix.rows.find((r) => r.coNumber === co.coNumber);
+                return (
+                  <tr key={co.coNumber}>
+                    <td className="td font-medium text-navy">CO{co.coNumber}</td>
+                    <td className="td text-center font-semibold text-navy">{f2(co.level)}</td>
+                    {data.poAttainment.map((p) => {
+                      const cell = mRow?.cells.find((c) => c.po === p.po);
+                      const isApproved = cell?.status === "APPROVED" && (cell?.strength ?? 0) > 0;
+                      const achieved = isApproved && co.level != null ? (co.level * cell!.strength) / 3 : null;
+                      return (
+                        <td
+                          key={p.po}
+                          className="td text-center text-xs"
+                          title={
+                            isApproved && co.level != null
+                              ? `(${co.level.toFixed(2)} × ${cell!.strength}) / 3 = ${achieved!.toFixed(2)}`
+                              : isApproved
+                              ? `Approved weight: ${cell!.strength} (awaiting marks)`
+                              : "Not mapped / pending approval"
+                          }
+                        >
+                          {achieved != null ? (
+                            <span className="font-medium text-navy">{achieved.toFixed(2)}</span>
+                          ) : (
+                            <span className="text-muted">–</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+              <tr className="bg-page font-semibold">
+                <td className="td text-navy" colSpan={2}>PO Average</td>
+                {data.poAttainment.map((p) => (
+                  <td key={p.po} className="td text-center text-navy">
+                    {f2(p.attainment)}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {/* PO Summary & Chart */}
       {data && (
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="card overflow-hidden">

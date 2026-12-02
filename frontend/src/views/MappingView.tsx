@@ -2,21 +2,50 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import type { MappingCell, MappingMatrix, MappingRow } from "../types";
 import type { ViewProps } from "../App";
+import { detectBloom } from "../utils/bloom";
 
 const STRENGTH_LABEL = ["—", "1 · Low", "2 · Medium", "3 · High"];
 const STRENGTH_BG = ["bg-white", "bg-[#E8EEF4]", "bg-[#C9D8E6]", "bg-[#9FB9D0]"];
+
+const BLOOM_OPTIONS = [
+  { level: "1", label: "1 · Remember" },
+  { level: "2", label: "2 · Understand" },
+  { level: "3", label: "3 · Apply" },
+  { level: "4", label: "4 · Analyze" },
+  { level: "5", label: "5 · Evaluate" },
+  { level: "6", label: "6 · Create" },
+];
+
+function getInitialBloomLevel(description: string): string {
+  const detected = detectBloom(description);
+  const numeric = detected.level.replace(/^L/i, "");
+  return ["1", "2", "3", "4", "5", "6"].includes(numeric) ? numeric : "2";
+}
 
 export default function MappingView({ course, user, notify }: ViewProps) {
   const [data, setData] = useState<MappingMatrix | null>(null);
   const [mode, setMode] = useState<"table" | "matrix">("table");
   const [busy, setBusy] = useState(false);
+  const [bloomByOutcome, setBloomByOutcome] = useState<Record<number, string>>({});
 
   const canAct = user.name.trim().length > 0;
 
   const load = useCallback(async () => {
-    if (!course) return setData(null);
+    if (!course) {
+      setData(null);
+      setBloomByOutcome({});
+      return;
+    }
     try {
-      setData(await api.matrix(course.id));
+      const matrix = await api.matrix(course.id);
+      setData(matrix);
+      setBloomByOutcome((prev) => {
+        const next: Record<number, string> = {};
+        for (const row of matrix.rows) {
+          next[row.outcomeId] = prev[row.outcomeId] ?? getInitialBloomLevel(row.description);
+        }
+        return next;
+      });
     } catch (e) {
       notify(await errorMessage(e), "error");
     }
@@ -80,6 +109,11 @@ export default function MappingView({ course, user, notify }: ViewProps) {
     });
   };
 
+  const handleBloomChange = (row: MappingRow, nextLevel: string) => {
+    setBloomByOutcome((prev) => ({ ...prev, [row.outcomeId]: nextLevel }));
+    notify(`CO${row.coNumber} Bloom's level set to ${nextLevel}.`, "success");
+  };
+
   if (!course) return <Empty />;
 
   const placeholder = data?.rows.some((r) => r.placeholder);
@@ -138,13 +172,13 @@ export default function MappingView({ course, user, notify }: ViewProps) {
 
       {data && mode === "table" && flat.length > 0 && (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[980px]">
+          <table className="w-full min-w-[1020px]">
             <thead>
               <tr>
                 <th className="th w-14">CO</th>
-                <th className="th w-20">PO</th>
-                <th className="th w-32">Strength</th>
-                <th className="th w-24">AI conf.</th>
+                <th className="th w-40">Bloom&apos;s level</th>
+                <th className="th w-28">PO</th>
+                <th className="th w-36">Strength</th>
                 <th className="th">Justification</th>
                 <th className="th w-44">Status</th>
                 <th className="th w-24" />
@@ -153,10 +187,30 @@ export default function MappingView({ course, user, notify }: ViewProps) {
             <tbody>
               {data.rows.map((row) => {
                 const cells = row.cells.filter((c) => c.mappingId != null);
+                const bloomValue = bloomByOutcome[row.outcomeId] ?? getInitialBloomLevel(row.description);
                 return cells.map((cell, i) => (
                   <tr key={cell.mappingId!} className={cell.strength === 0 ? "opacity-60" : ""}>
                     <td className="td font-medium text-navy" title={row.description}>
                       {i === 0 ? `CO${row.coNumber}` : ""}
+                    </td>
+                    <td className="td">
+                      {i === 0 ? (
+                        <select
+                          aria-label={`Bloom's level for CO${row.coNumber}`}
+                          className="input w-full min-w-[8.5rem]"
+                          disabled={busy || !canAct}
+                          value={bloomValue}
+                          onChange={(e) => handleBloomChange(row, e.target.value)}
+                        >
+                          {BLOOM_OPTIONS.map((opt) => (
+                            <option key={opt.level} value={opt.level}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-muted">{bloomValue}</span>
+                      )}
                     </td>
                     <td className="td">
                       <span className="font-medium">{cell.po}</span>
@@ -177,7 +231,6 @@ export default function MappingView({ course, user, notify }: ViewProps) {
                         <option value={3}>{STRENGTH_LABEL[3]}</option>
                       </select>
                     </td>
-                    <td className="td text-muted">{cell.confidence != null ? `${cell.confidence}%` : "manual"}</td>
                     <td className="td">
                       <textarea
                         key={`${cell.mappingId}-${cell.justification}`}

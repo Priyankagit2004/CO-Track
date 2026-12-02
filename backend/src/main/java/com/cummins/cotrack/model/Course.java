@@ -24,8 +24,8 @@ public class Course {
     @Column(name = "course_type", nullable = false, length = 60)
     private String courseType;
 
-    /** SY / TY */
-    @Column(name = "study_year", nullable = false, length = 4)
+    /** SY / TY / BTech */
+    @Column(name = "study_year", nullable = false, length = 20)
     private String year;
 
     @Column(nullable = false)

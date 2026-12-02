@@ -13,11 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Seeds the 11 Program Outcomes (PO1-PO11, no PO12, no PSOs) and the 2023-pattern
- * curriculum from classpath:curriculum.json. Idempotent: existing rows are never touched.
+ * Seeds the 11 Program Outcomes (PO1-PO11, no PO12, no PSOs), the 2023-pattern
+ * curriculum from classpath:curriculum.json, and Final Year (BTech Sem 7 & 8) ENTC courses.
  */
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -41,6 +42,7 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) throws Exception {
         seedProgramOutcomes();
         seedCurriculum();
+        seedFinalYearCourses();
     }
 
     private void seedProgramOutcomes() {
@@ -113,5 +115,89 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
         if (courses > 0) log.info("Seeded {} courses and {} course outcomes", courses, cos);
+    }
+
+    private void seedFinalYearCourses() {
+        record SeedCourse(String code, String name, String type, int sem, int cr, int ise, int ese, int prOr, List<String> cos) {}
+
+        List<SeedCourse> finalYear = List.of(
+                new SeedCourse("23PCEC701", "WIRELESS AND MOBILE COMMUNICATION", "Theory", 7, 3, 50, 50, 0, List.of(
+                        "Explain cellular system architecture, propagation models, and fading channels.",
+                        "Apply modulation, diversity, and equalization techniques to wireless links.",
+                        "Analyze capacity and interference in 4G/5G multiple-access wireless networks.",
+                        "Evaluate modern wireless standards and protocols for real-world deployment."
+                )),
+                new SeedCourse("23PCEC701L", "WIRELESS COMMUNICATION LAB", "Lab", 7, 1, 25, 0, 25, List.of(
+                        "Demonstrate RF channel modeling and link budget measurements using simulation tools.",
+                        "Implement digital modulation and OFDM transceivers on SDR hardware.",
+                        "Analyze bit error rate performance under multipath fading conditions.",
+                        "Develop a wireless communication prototype in a team environment."
+                )),
+                new SeedCourse("23PEEC702", "PROGRAMME ELECTIVE - III (DEEP LEARNING FOR SIGNAL PROCESSING)", "Elective", 7, 3, 50, 50, 0, List.of(
+                        "Explain neural network architectures used for speech, image, and time-series data.",
+                        "Apply convolutional and recurrent models to classify biomedical and RF signals.",
+                        "Analyze model generalization, overfitting, and computational trade-offs.",
+                        "Design and evaluate an end-to-end deep learning pipeline for an ENTC application."
+                )),
+                new SeedCourse("23OEEC703", "OPEN ELECTIVE - I (INTERNET OF THINGS & EDGE AI)", "Elective", 7, 3, 50, 50, 0, List.of(
+                        "Explain IoT layered architecture, sensor interfaces, and lightweight messaging protocols.",
+                        "Apply embedded microcontrollers and cloud dashboards for real-time telemetry.",
+                        "Analyze latency, power consumption, and security risks in edge deployments.",
+                        "Design a smart IoT solution addressing societal or industrial requirements."
+                )),
+                new SeedCourse("23PRJ704", "B.TECH PROJECT STAGE - I", "Project", 7, 4, 50, 0, 50, List.of(
+                        "Investigate literature and define an engineering problem statement with clear specifications.",
+                        "Analyze alternative system architectures, components, and feasibility trade-offs.",
+                        "Design preliminary hardware/software modules using modern engineering tools.",
+                        "Communicate technical progress effectively through documentation and oral presentations."
+                )),
+                new SeedCourse("23PEEC801", "PROGRAMME ELECTIVE - IV (SATELLITE & RADAR SYSTEMS)", "Elective", 8, 3, 50, 50, 0, List.of(
+                        "Explain orbital mechanics, satellite subsystems, and radar range equations.",
+                        "Apply link budget and Doppler processing calculations to tracking systems.",
+                        "Analyze signal-to-noise ratio and clutter rejection in modern radar architectures.",
+                        "Evaluate satellite and radar applications for remote sensing and navigation."
+                )),
+                new SeedCourse("23OEEC802", "OPEN ELECTIVE - II (CYBER-PHYSICAL SYSTEMS & AUTOMATION)", "Elective", 8, 3, 50, 50, 0, List.of(
+                        "Explain feedback control loops, industrial buses, and real-time scheduling.",
+                        "Apply PLC/embedded controllers to automate cyber-physical workflows.",
+                        "Analyze reliability, safety, and fault tolerance in networked control systems.",
+                        "Evaluate ethical, safety, and environmental impacts of industrial automation."
+                )),
+                new SeedCourse("23PRJ803", "B.TECH PROJECT STAGE - II / INTERNSHIP", "Project", 8, 8, 100, 0, 100, List.of(
+                        "Implement and integrate the complete hardware/software prototype meeting design specifications.",
+                        "Analyze experimental test results and validate system performance against benchmarks.",
+                        "Demonstrate teamwork, project management, and professional ethics during execution.",
+                        "Communicate project outcomes through a comprehensive thesis and technical defense."
+                ))
+        );
+
+        int added = 0;
+        for (SeedCourse sc : finalYear) {
+            if (courseRepo.findByCode(sc.code()).isPresent()) continue;
+            Course c = new Course();
+            c.setCode(sc.code());
+            c.setName(sc.name());
+            c.setCourseType(sc.type());
+            c.setYear("BTech");
+            c.setSemester(sc.sem());
+            c.setCredits(sc.cr());
+            c.setIseMarks(sc.ise());
+            c.setEseMarks(sc.ese());
+            c.setPrOrMarks(sc.prOr());
+            c.setTotalMarks(sc.ise() + sc.ese() + sc.prOr());
+            courseRepo.save(c);
+            added++;
+
+            int num = 1;
+            for (String desc : sc.cos()) {
+                CourseOutcome co = new CourseOutcome();
+                co.setCourse(c);
+                co.setCoNumber(num++);
+                co.setDescription(desc);
+                co.setPlaceholder(false);
+                coRepo.save(co);
+            }
+        }
+        if (added > 0) log.info("Seeded {} Final Year (BTech) courses", added);
     }
 }

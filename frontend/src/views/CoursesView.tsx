@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "../api";
 import type { Course, CourseDetail } from "../types";
 import type { ViewProps } from "../App";
+import { detectBloom } from "../utils/bloom";
 
 interface Props extends ViewProps {
   courses: Course[];
@@ -462,89 +463,97 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                 <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="th w-16">CO</th>
+                      <th className="th w-28">CO</th>
                       <th className="th">Course Outcome</th>
                       <th className="th w-44 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {detail.outcomes.map((o) => (
-                      <tr key={o.id}>
-                        <td className="td font-medium text-navy">CO{o.coNumber}</td>
-                        <td className="td">
-                          {editing?.id === o.id ? (
-                            <div className="space-y-2">
-                              <textarea
-                                className="input w-full"
-                                rows={2}
-                                value={editing.text}
-                                onChange={(e) => setEditing({ id: o.id, text: e.target.value })}
-                              />
-                              <div className="flex gap-2">
-                                <button type="button" className="btn-primary" onClick={saveOfficialText} disabled={!user.name.trim()}>
-                                  Save
-                                </button>
-                                <button type="button" className="btn-outline" onClick={() => setEditing(null)}>Cancel</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <span>
-                              {o.description}
-                              {o.placeholder && (
-                                <span className="ml-2 rounded border border-warn px-1.5 py-0.5 text-[10px] font-semibold uppercase text-warn">
-                                  placeholder
-                                </span>
-                              )}
+                    {detail.outcomes.map((o) => {
+                      const bloom = detectBloom(o.description);
+                      return (
+                        <tr key={o.id}>
+                          <td className="td font-medium text-navy">
+                            <div>CO{o.coNumber}</div>
+                            <span className="mt-0.5 inline-block rounded border border-line bg-page px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                              {bloom.level} · {bloom.label}
                             </span>
-                          )}
-                        </td>
-                        <td className="td text-right">
-                          {editing?.id !== o.id && (
-                            <div className="inline-flex gap-1.5">
-                              {confirmDeleteCoId === o.id ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
-                                    onClick={() => handleDeleteCo(o.id, o.coNumber)}
-                                  >
-                                    Confirm
+                          </td>
+                          <td className="td">
+                            {editing?.id === o.id ? (
+                              <div className="space-y-2">
+                                <textarea
+                                  className="input w-full"
+                                  rows={2}
+                                  value={editing.text}
+                                  onChange={(e) => setEditing({ id: o.id, text: e.target.value })}
+                                />
+                                <div className="flex gap-2">
+                                  <button type="button" className="btn-primary" onClick={saveOfficialText} disabled={!user.name.trim()}>
+                                    Save
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn-outline text-xs"
-                                    onClick={() => setConfirmDeleteCoId(null)}
-                                  >
-                                    Cancel
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn-outline"
-                                    onClick={() => setEditing({ id: o.id, text: o.description })}
-                                    disabled={!user.name.trim()}
-                                    title={user.name.trim() ? "Edit CO wording" : "Enter your name in the top bar first"}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn-outline text-red-600 hover:bg-red-50"
-                                    onClick={() => setConfirmDeleteCoId(o.id)}
-                                    disabled={!user.name.trim()}
-                                    title={user.name.trim() ? "Delete this CO" : "Enter your name in the top bar first"}
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                                  <button type="button" className="btn-outline" onClick={() => setEditing(null)}>Cancel</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <span>
+                                {o.description}
+                                {o.placeholder && (
+                                  <span className="ml-2 rounded border border-warn px-1.5 py-0.5 text-[10px] font-semibold uppercase text-warn">
+                                    placeholder
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </td>
+                          <td className="td text-right">
+                            {editing?.id !== o.id && (
+                              <div className="inline-flex gap-1.5">
+                                {confirmDeleteCoId === o.id ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                                      onClick={() => handleDeleteCo(o.id, o.coNumber)}
+                                    >
+                                      Confirm
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-outline text-xs"
+                                      onClick={() => setConfirmDeleteCoId(null)}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn-outline"
+                                      onClick={() => setEditing({ id: o.id, text: o.description })}
+                                      disabled={!user.name.trim()}
+                                      title={user.name.trim() ? "Edit CO wording" : "Enter your name in the top bar first"}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-outline text-red-600 hover:bg-red-50"
+                                      onClick={() => setConfirmDeleteCoId(o.id)}
+                                      disabled={!user.name.trim()}
+                                      title={user.name.trim() ? "Delete this CO" : "Enter your name in the top bar first"}
+                                    >
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     {detail.outcomes.length === 0 && (
                       <tr>
                         <td colSpan={3} className="td text-center text-sm text-muted">
