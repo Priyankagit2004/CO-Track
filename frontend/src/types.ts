@@ -24,6 +24,24 @@ export interface CourseDetail {
   outcomes: Outcome[];
 }
 
+export interface CreateCourseRequest {
+  code: string;
+  name: string;
+  courseType: string;
+  year: string;
+  semester: number;
+  credits: number;
+  iseMarks: number;
+  eseMarks: number;
+  prOrMarks: number;
+  outcomes: string[];
+}
+
+export interface CreateOutcomeRequest {
+  coNumber?: number;
+  description: string;
+}
+
 export interface Po {
   code: string;
   number: number;

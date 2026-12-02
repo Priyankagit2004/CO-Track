@@ -19,6 +19,10 @@ public final class Repositories {
 
     public interface CourseOutcomeRepository extends JpaRepository<CourseOutcome, Long> {
         List<CourseOutcome> findByCourseIdOrderByCoNumberAsc(Long courseId);
+
+        @Modifying
+        @Query("delete from CourseOutcome o where o.course.id = :courseId")
+        int deleteByCourseId(@Param("courseId") Long courseId);
     }
 
     public interface ProgramOutcomeRepository extends JpaRepository<ProgramOutcome, Long> {
@@ -32,6 +36,14 @@ public final class Repositories {
         List<CoPoMapping> findAllForCourse(@Param("courseId") Long courseId);
 
         Optional<CoPoMapping> findByOutcomeIdAndPoId(Long outcomeId, Long poId);
+
+        @Modifying
+        @Query("delete from CoPoMapping m where m.outcome.id = :outcomeId")
+        int deleteByOutcomeId(@Param("outcomeId") Long outcomeId);
+
+        @Modifying
+        @Query("delete from CoPoMapping m where m.outcome.course.id = :courseId")
+        int deleteByCourseId(@Param("courseId") Long courseId);
     }
 
     public interface MarkEntryRepository extends JpaRepository<MarkEntry, Long> {
@@ -40,9 +52,17 @@ public final class Repositories {
         @Modifying
         @Query("delete from MarkEntry m where m.course.id = :courseId and m.assessment = :assessment")
         int deleteForAssessment(@Param("courseId") Long courseId, @Param("assessment") String assessment);
+
+        @Modifying
+        @Query("delete from MarkEntry m where m.course.id = :courseId")
+        int deleteByCourseId(@Param("courseId") Long courseId);
     }
 
     public interface CourseSettingsRepository extends JpaRepository<CourseSettings, Long> {
         Optional<CourseSettings> findByCourseId(Long courseId);
+
+        @Modifying
+        @Query("delete from CourseSettings s where s.course.id = :courseId")
+        int deleteByCourseId(@Param("courseId") Long courseId);
     }
 }

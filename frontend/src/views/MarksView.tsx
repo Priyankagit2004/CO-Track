@@ -4,15 +4,14 @@ import type { AssessmentSummary, UploadResult } from "../types";
 import type { ViewProps } from "../App";
 
 const ASSESSMENTS = [
-  { key: "ISE", label: "ISE (In-Semester Evaluation)" },
-  { key: "ESE", label: "ESE (End-Semester Evaluation)" },
-  { key: "PR_OR", label: "Pr/Or (Practical / Oral)" },
   { key: "T1", label: "T1 (Test 1)" },
   { key: "T2", label: "T2 (Test 2)" },
+  { key: "ESE", label: "ESE (End-Semester Evaluation)" },
+  { key: "PR_OR", label: "Pr/Or (Practical / Oral)" },
 ];
 
 export default function MarksView({ course, notify }: ViewProps) {
-  const [assessment, setAssessment] = useState("ISE");
+  const [assessment, setAssessment] = useState("T1");
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<UploadResult | null>(null);
   const [summary, setSummary] = useState<AssessmentSummary[]>([]);
@@ -102,8 +101,8 @@ export default function MarksView({ course, notify }: ViewProps) {
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">2 · Template</label>
             <button className="btn-outline" onClick={template}>Download .xlsx template for {course.code}</button>
             <p className="mt-2 text-xs text-muted">
-              Row 1 = MAX_MARKS per CO (edit the yellow cells; leave empty if a CO is not assessed). Row 2 = Roll No, Student Name, CO1, CO2…
-              Absent: type <b>AB</b> / <b>Absent</b> or leave blank — recorded as 0 and still counted in the student total.
+              Row 1 (<b>CO_MAP</b>) = CO assessed per question (e.g. CO1, CO2; add or rename question columns freely). Row 2 (<b>MAX_MARKS</b>) = max marks per question (yellow cells).
+              Row 3 = Roll No, Student Name, Q1, Q2… Absent: type <b>AB</b> / <b>Absent</b> or leave blank — recorded as 0 and still counted in the student total.
             </p>
           </div>
 

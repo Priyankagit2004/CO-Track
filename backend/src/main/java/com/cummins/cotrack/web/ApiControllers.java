@@ -46,18 +46,52 @@ public class ApiControllers {
         return courses.listCourses();
     }
 
+    @PostMapping("/courses")
+    public CourseDetailDto createCourse(@RequestBody CreateCourseRequest req,
+                                        @RequestHeader(value = "X-User", required = false) String user,
+                                        @RequestHeader(value = "X-User-Role", required = false) String role) {
+        MappingService.actor(user, role);
+        return courses.createCourse(req);
+    }
+
     @GetMapping("/courses/{id}")
     public CourseDetailDto course(@PathVariable Long id) {
         return courses.detail(id);
     }
 
-    /** Replace auto-drafted placeholder CO text with the official wording. */
+    @DeleteMapping("/courses/{id}")
+    public Map<String, String> deleteCourse(@PathVariable Long id,
+                                            @RequestHeader(value = "X-User", required = false) String user,
+                                            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        MappingService.actor(user, role);
+        courses.deleteCourse(id);
+        return Map.of("status", "deleted");
+    }
+
+    @PostMapping("/courses/{id}/outcomes")
+    public OutcomeDto addOutcome(@PathVariable Long id, @RequestBody CreateOutcomeRequest req,
+                                 @RequestHeader(value = "X-User", required = false) String user,
+                                 @RequestHeader(value = "X-User-Role", required = false) String role) {
+        MappingService.actor(user, role);
+        return courses.addOutcome(id, req);
+    }
+
+    /** Edit any CO wording (official or auto-drafted). */
     @PutMapping("/outcomes/{id}")
     public OutcomeDto editPlaceholder(@PathVariable Long id, @RequestBody Map<String, String> body,
                                       @RequestHeader(value = "X-User", required = false) String user,
                                       @RequestHeader(value = "X-User-Role", required = false) String role) {
         MappingService.actor(user, role);
         return courses.replacePlaceholderText(id, body.get("description"));
+    }
+
+    @DeleteMapping("/courses/{courseId}/outcomes/{outcomeId}")
+    public Map<String, String> deleteOutcome(@PathVariable Long courseId, @PathVariable Long outcomeId,
+                                             @RequestHeader(value = "X-User", required = false) String user,
+                                             @RequestHeader(value = "X-User-Role", required = false) String role) {
+        MappingService.actor(user, role);
+        courses.deleteOutcome(courseId, outcomeId);
+        return Map.of("status", "deleted");
     }
 
     // ---------------------------------------------------------------- mapping
@@ -155,7 +189,7 @@ public class ApiControllers {
     private static ResponseEntity<byte[]> file(byte[] data, MediaType type, String filename) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
+                        ContentDisposition.attachment().filename(filename).build().toString())
                 .contentType(type)
                 .body(data);
     }

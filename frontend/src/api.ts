@@ -1,7 +1,7 @@
 import axios from "axios";
 import type {
-  AssessmentSummary, Attainment, Course, CourseDetail, MappingCell, MappingMatrix, Outcome, Settings,
-  SuggestResult, UploadResult, User,
+  AssessmentSummary, Attainment, Course, CourseDetail, CreateCourseRequest, CreateOutcomeRequest,
+  MappingCell, MappingMatrix, Outcome, Settings, SuggestResult, UploadResult, User,
 } from "./types";
 
 const http = axios.create({ baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080/api" });
@@ -51,15 +51,35 @@ function saveBlob(blob: Blob, filename: string) {
 async function download(path: string, fallbackName: string, params?: Record<string, string>) {
   const res = await http.get(path, { responseType: "blob", params });
   const cd = res.headers["content-disposition"] as string | undefined;
-  const m = cd && /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd);
-  saveBlob(res.data, m ? decodeURIComponent(m[1]) : fallbackName);
+  let filename = fallbackName;
+  if (cd) {
+    const rfc5987 = /filename\*=UTF-8''([^;\s]+)/i.exec(cd);
+    const plain = /filename="?([^";]+)"?/i.exec(cd);
+    if (rfc5987) {
+      filename = decodeURIComponent(rfc5987[1]);
+    } else if (plain) {
+      filename = plain[1]
+        .replace(/^=\?UTF-8\?Q\?/i, "")
+        .replace(/\?=$/, "")
+        .replace(/=5F/gi, "_");
+    }
+  }
+  saveBlob(res.data, filename);
 }
 
 export const api = {
   courses: () => http.get<Course[]>("/courses").then((r) => r.data),
   course: (id: number) => http.get<CourseDetail>(`/courses/${id}`).then((r) => r.data),
+  createCourse: (req: CreateCourseRequest) =>
+    http.post<CourseDetail>("/courses", req).then((r) => r.data),
+  deleteCourse: (id: number) =>
+    http.delete<{ status: string }>(`/courses/${id}`).then((r) => r.data),
+  addOutcome: (courseId: number, req: CreateOutcomeRequest) =>
+    http.post<Outcome>(`/courses/${courseId}/outcomes`, req).then((r) => r.data),
   editPlaceholder: (outcomeId: number, description: string) =>
     http.put<Outcome>(`/outcomes/${outcomeId}`, { description }).then((r) => r.data),
+  deleteOutcome: (courseId: number, outcomeId: number) =>
+    http.delete<{ status: string }>(`/courses/${courseId}/outcomes/${outcomeId}`).then((r) => r.data),
 
   matrix: (id: number) => http.get<MappingMatrix>(`/courses/${id}/mappings`).then((r) => r.data),
   suggest: (id: number) => http.post<SuggestResult>(`/courses/${id}/mappings/suggest`).then((r) => r.data),

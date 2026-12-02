@@ -15,6 +15,12 @@ public final class Dtos {
 
     public record CourseDetailDto(CourseDto course, List<OutcomeDto> outcomes) {}
 
+    public record CreateCourseRequest(String code, String name, String courseType, String year, int semester,
+                                      int credits, int iseMarks, int eseMarks, int prOrMarks,
+                                      List<String> outcomes) {}
+
+    public record CreateOutcomeRequest(Integer coNumber, String description) {}
+
     public record MappingCellDto(Long mappingId, String po, int strength, Integer confidence, String justification,
                                  String status, String approvedBy, LocalDateTime approvedAt, boolean userEdited) {}
 

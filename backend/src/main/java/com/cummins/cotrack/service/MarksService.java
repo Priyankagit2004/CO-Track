@@ -5,7 +5,6 @@ import com.cummins.cotrack.model.*;
 import com.cummins.cotrack.repo.Repositories.*;
 import com.cummins.cotrack.web.ApiException;
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +19,8 @@ import java.util.regex.Pattern;
 
 @Service
 public class MarksService {
-    public static final List<String> ASSESSMENTS = List.of("ISE", "ESE", "PR_OR", "T1", "T2");
-    private static final Pattern CO_HEADER = Pattern.compile("^CO(\\d+)$", Pattern.CASE_INSENSITIVE);
+    public static final List<String> ASSESSMENTS = List.of("T1", "T2", "ESE", "PR_OR");
+    private static final Pattern CO_HEADER = Pattern.compile("^CO\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
     private static final int MAX_ERRORS = 50;
     private static final int MAX_STUDENTS = 3000;
 
@@ -42,13 +41,12 @@ public class MarksService {
         return x;
     }
 
-    /** Total marks available for an assessment component of this course (used to suggest per-CO maximums). */
+    /** Total marks available for an assessment component of this course (used to suggest per-question maximums). */
     private double componentTotal(Course c, String assessment) {
         return switch (assessment) {
-            case "ISE" -> c.getIseMarks();
+            case "T1", "T2" -> c.getIseMarks() / 2.0;
             case "ESE" -> c.getEseMarks();
             case "PR_OR" -> c.getPrOrMarks();
-            case "T1", "T2" -> c.getIseMarks() / 2.0;
             default -> 0;
         };
     }
@@ -73,69 +71,95 @@ public class MarksService {
         String assessment = normaliseAssessment(assessmentRaw);
         requireComponent(course, assessment);
         List<CourseOutcome> cos = outcomes.findByCourseIdOrderByCoNumberAsc(courseId);
-        double perCo = Math.round(componentTotal(course, assessment) / cos.size() * 100.0) / 100.0;
+        double perCo = cos.isEmpty() ? 0 : Math.round(componentTotal(course, assessment) / cos.size() * 100.0) / 100.0;
 
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sh = wb.createSheet("Marks");
 
-            Font bold = wb.createFont();
-            bold.setBold(true);
-            bold.setColor(IndexedColors.WHITE.getIndex());
-            CellStyle head = wb.createCellStyle();
-            head.setFont(bold);
-            head.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
-            head.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            head.setAlignment(HorizontalAlignment.CENTER);
+            Font boldWhite = wb.createFont();
+            boldWhite.setBold(true);
+            boldWhite.setColor(IndexedColors.WHITE.getIndex());
+            CellStyle headStyle = wb.createCellStyle();
+            headStyle.setFont(boldWhite);
+            headStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            headStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headStyle.setAlignment(HorizontalAlignment.CENTER);
 
             Font boldDark = wb.createFont();
             boldDark.setBold(true);
+
+            CellStyle coMapStyle = wb.createCellStyle();
+            coMapStyle.setFont(boldDark);
+            coMapStyle.setFillForegroundColor(IndexedColors.PALE_BLUE.getIndex());
+            coMapStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            coMapStyle.setAlignment(HorizontalAlignment.CENTER);
+
             CellStyle maxStyle = wb.createCellStyle();
             maxStyle.setFont(boldDark);
             maxStyle.setFillForegroundColor(IndexedColors.LIGHT_YELLOW.getIndex());
             maxStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
             maxStyle.setAlignment(HorizontalAlignment.CENTER);
 
-            Row r1 = sh.createRow(0);
-            Cell a1 = r1.createCell(0);
-            a1.setCellValue("MAX_MARKS");
-            a1.setCellStyle(maxStyle);
-            r1.createCell(1).setCellStyle(maxStyle);
-            Row r2 = sh.createRow(1);
+            // Row 1 (index 0): CO mapping per question (e.g., CO1, CO2...)
+            Row rCo = sh.createRow(0);
+            Cell a1 = rCo.createCell(0);
+            a1.setCellValue("CO_MAP");
+            a1.setCellStyle(coMapStyle);
+            rCo.createCell(1).setCellStyle(coMapStyle);
+
+            // Row 2 (index 1): MAX_MARKS per question
+            Row rMax = sh.createRow(1);
+            Cell a2 = rMax.createCell(0);
+            a2.setCellValue("MAX_MARKS");
+            a2.setCellStyle(maxStyle);
+            rMax.createCell(1).setCellStyle(maxStyle);
+
+            // Row 3 (index 2): Headers (Roll No, Student Name, Q1, Q2...)
+            Row rHead = sh.createRow(2);
             String[] fixed = {"Roll No", "Student Name"};
             for (int i = 0; i < 2; i++) {
-                Cell c = r2.createCell(i);
+                Cell c = rHead.createCell(i);
                 c.setCellValue(fixed[i]);
-                c.setCellStyle(head);
+                c.setCellStyle(headStyle);
             }
+
+            // Default one question per CO (users can insert/rename columns like Q1a, Q1b, Q2a and tag their CO in Row 1)
             for (int i = 0; i < cos.size(); i++) {
-                Cell m = r1.createCell(2 + i);
-                m.setCellValue(perCo);
-                m.setCellStyle(maxStyle);
-                Cell h = r2.createCell(2 + i);
-                h.setCellValue("CO" + cos.get(i).getCoNumber());
-                h.setCellStyle(head);
+                int col = 2 + i;
+                Cell coCell = rCo.createCell(col);
+                coCell.setCellValue("CO" + cos.get(i).getCoNumber());
+                coCell.setCellStyle(coMapStyle);
+
+                Cell maxCell = rMax.createCell(col);
+                maxCell.setCellValue(perCo);
+                maxCell.setCellStyle(maxStyle);
+
+                Cell hCell = rHead.createCell(col);
+                hCell.setCellValue("Q" + (i + 1));
+                hCell.setCellStyle(headStyle);
             }
+
             sh.setColumnWidth(0, 16 * 256);
             sh.setColumnWidth(1, 32 * 256);
-            for (int i = 0; i < cos.size(); i++) sh.setColumnWidth(2 + i, 10 * 256);
-            sh.createFreezePane(2, 2);
+            for (int i = 0; i < cos.size(); i++) sh.setColumnWidth(2 + i, 12 * 256);
+            sh.createFreezePane(2, 3);
 
             Sheet help = wb.createSheet("Instructions");
             String[] lines = {
-                    "CO-Track marks template - " + course.getCode() + " " + course.getName(),
+                    "CO-Track Question-Wise Marks Template - " + course.getCode() + " " + course.getName(),
                     "Assessment component: " + assessment,
                     "",
-                    "1. Row 1 holds MAX_MARKS for each CO column. Edit the yellow cells to the real maximum marks of this assessment.",
-                    "   Leave a MAX_MARKS cell empty if that CO was not assessed in this component (the column is then ignored).",
-                    "2. Row 2 is the header row (Roll No, Student Name, CO1, CO2, ...). Do not rename or reorder the CO columns' names.",
-                    "3. Enter student data from row 3 downwards. Roll No must be unique.",
-                    "4. Absent students: type AB or Absent, or leave the cell blank. They are recorded with 0 marks and",
-                    "   are still counted in the total number of students.",
-                    "5. Marks must be numbers between 0 and the MAX_MARKS of that column.",
-                    "6. Uploading again for the same course and assessment replaces the earlier upload."
+                    "1. Row 1 (CO_MAP): Enter which CO each question assesses (e.g., CO1, CO2, CO3). Multiple questions can map to the same CO.",
+                    "2. Row 2 (MAX_MARKS): Enter the maximum marks for each question (yellow cells). Leave empty if a question is unused.",
+                    "3. Row 3 (Headers): Must start with 'Roll No' and 'Student Name', followed by question labels (e.g., Q1a, Q1b, Q2, Q3...).",
+                    "4. Student rows start at Row 4. Roll No must be unique.",
+                    "5. Absent students: type AB or Absent, or leave blank. If all questions for a CO are AB/blank, the student is marked Absent (0) for that CO.",
+                    "   If a student attempted at least one question for a CO, blank/AB on other sub-questions of that CO counts as 0.",
+                    "6. Marks per question must be between 0 and that question's MAX_MARKS.",
+                    "7. Uploading again for the same course and assessment replaces the earlier upload."
             };
             for (int i = 0; i < lines.length; i++) help.createRow(i).createCell(0).setCellValue(lines[i]);
-            help.setColumnWidth(0, 120 * 256);
+            help.setColumnWidth(0, 130 * 256);
 
             wb.write(out);
             return out.toByteArray();
@@ -168,66 +192,145 @@ public class MarksService {
         try (InputStream in = file.getInputStream(); Workbook wb = WorkbookFactory.create(in)) {
             Sheet sh = wb.getSheetAt(0);
             FormulaEvaluator ev = wb.getCreationHelper().createFormulaEvaluator();
-            Row maxRow = sh.getRow(0);
-            Row headRow = sh.getRow(1);
-            if (maxRow == null || headRow == null) {
-                return fail(assessment, "The sheet must have the MAX_MARKS row (row 1) and the header row (row 2). Use the downloaded template.");
-            }
-            if (!text(maxRow.getCell(0), ev).toUpperCase(Locale.ROOT).startsWith("MAX")) {
-                return fail(assessment, "Cell A1 must say MAX_MARKS. Use the downloaded template.");
-            }
-            if (!text(headRow.getCell(0), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("rollno")
-                    || !text(headRow.getCell(1), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("studentname")) {
-                return fail(assessment, "Row 2 must start with the headers 'Roll No' and 'Student Name'.");
+            Row row0 = sh.getRow(0);
+            Row row1 = sh.getRow(1);
+            if (row0 == null || row1 == null) {
+                return fail(assessment, "The sheet is missing required header rows. Use the downloaded template.");
             }
 
-            // CO columns
+            String a1 = text(row0.getCell(0), ev).toUpperCase(Locale.ROOT);
+            boolean isQuestionWise = a1.startsWith("CO");
+
+            // Map each active column index -> CO number and question max marks
             Map<Integer, Integer> colToCo = new LinkedHashMap<>();
             Map<Integer, Double> colMax = new HashMap<>();
-            Set<Integer> seenCo = new HashSet<>();
-            int lastCol = Math.max(headRow.getLastCellNum(), 2);
-            for (int c = 2; c < lastCol; c++) {
-                String h = text(headRow.getCell(c), ev).trim();
-                if (h.isEmpty()) continue;
-                Matcher m = CO_HEADER.matcher(h);
-                if (!m.matches()) {
-                    errors.add("Header " + ref(1, c) + ": '" + h + "' is not a CO column (expected CO1, CO2, ...).");
-                    continue;
-                }
-                int co = Integer.parseInt(m.group(1));
-                if (!courseCos.contains(co)) {
-                    errors.add("Header " + ref(1, c) + ": " + h + " does not exist for course " + course.getCode() + ".");
-                    continue;
-                }
-                if (!seenCo.add(co)) {
-                    errors.add("Header " + ref(1, c) + ": " + h + " appears more than once.");
-                    continue;
-                }
-                Cell mc = maxRow.getCell(c);
-                Object mv = value(mc, ev);
-                if (mv == null) continue; // CO not assessed in this component
-                if (!(mv instanceof Double d) || d <= 0) {
-                    errors.add("MAX_MARKS " + ref(0, c) + " must be a number greater than 0 (or empty if " + h + " is not assessed).");
-                    continue;
-                }
-                colToCo.put(c, co);
-                colMax.put(c, d);
-                assessedCos.add(co);
-            }
-            if (colToCo.isEmpty() && errors.isEmpty())
-                errors.add("No CO column has a MAX_MARKS value. Fill row 1 for at least one CO.");
+            Map<Integer, String> colLabel = new HashMap<>();
+            int studentStartRow;
 
-            // student rows
+            if (isQuestionWise) {
+                // Question-wise format:
+                // Row 0 = CO_MAP (CO1, CO1, CO2...)
+                // Row 1 = MAX_MARKS (5, 5, 10...)
+                // Row 2 = Headers (Roll No, Student Name, Q1a, Q1b, Q2...)
+                Row row2 = sh.getRow(2);
+                if (row2 == null) {
+                    return fail(assessment, "Row 3 must contain headers ('Roll No', 'Student Name', Q1, Q2...).");
+                }
+                if (!text(row1.getCell(0), ev).toUpperCase(Locale.ROOT).startsWith("MAX")) {
+                    return fail(assessment, "Cell A2 must say MAX_MARKS in question-wise format.");
+                }
+                if (!text(row2.getCell(0), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("rollno")
+                        || !text(row2.getCell(1), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("studentname")) {
+                    return fail(assessment, "Row 3 must start with the headers 'Roll No' and 'Student Name'.");
+                }
+                studentStartRow = 3;
+
+                int lastCol = Math.max(Math.max(row0.getLastCellNum(), row1.getLastCellNum()), Math.max(row2.getLastCellNum(), 2));
+                for (int c = 2; c < lastCol; c++) {
+                    String coTag = text(row0.getCell(c), ev).trim();
+                    String qHeader = text(row2.getCell(c), ev).trim();
+                    Object mv = value(row1.getCell(c), ev);
+
+                    if (coTag.isEmpty() && qHeader.isEmpty() && mv == null) continue;
+                    String label = qHeader.isEmpty() ? ref(2, c) : qHeader;
+
+                    if (coTag.isEmpty()) {
+                        errors.add("Cell " + ref(0, c) + ": missing CO mapping (e.g. CO1) above question '" + label + "'.");
+                        continue;
+                    }
+                    Matcher m = CO_HEADER.matcher(coTag);
+                    if (!m.matches()) {
+                        errors.add("Cell " + ref(0, c) + ": '" + coTag + "' is not a valid CO (expected CO1, CO2, ...).");
+                        continue;
+                    }
+                    int co = Integer.parseInt(m.group(1));
+                    if (!courseCos.contains(co)) {
+                        errors.add("Cell " + ref(0, c) + ": " + coTag + " does not exist for course " + course.getCode() + ".");
+                        continue;
+                    }
+                    if (mv == null) continue; // question not assessed / unused
+                    if (!(mv instanceof Double d) || d <= 0) {
+                        errors.add("MAX_MARKS " + ref(1, c) + " for '" + label + "' must be a number greater than 0.");
+                        continue;
+                    }
+                    colToCo.put(c, co);
+                    colMax.put(c, d);
+                    colLabel.put(c, label);
+                    assessedCos.add(co);
+                }
+            } else {
+                // Backward-compatible direct CO-wise format:
+                // Row 0 = MAX_MARKS
+                // Row 1 = Roll No, Student Name, CO1, CO2...
+                if (!a1.startsWith("MAX")) {
+                    return fail(assessment, "Cell A1 must say CO_MAP (question-wise) or MAX_MARKS (CO-wise). Use the downloaded template.");
+                }
+                if (!text(row1.getCell(0), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("rollno")
+                        || !text(row1.getCell(1), ev).toLowerCase(Locale.ROOT).replace(" ", "").startsWith("studentname")) {
+                    return fail(assessment, "Row 2 must start with the headers 'Roll No' and 'Student Name'.");
+                }
+                studentStartRow = 2;
+
+                Set<Integer> seenCo = new HashSet<>();
+                int lastCol = Math.max(row1.getLastCellNum(), 2);
+                for (int c = 2; c < lastCol; c++) {
+                    String h = text(row1.getCell(c), ev).trim();
+                    if (h.isEmpty()) continue;
+                    Matcher m = CO_HEADER.matcher(h);
+                    if (!m.matches()) {
+                        errors.add("Header " + ref(1, c) + ": '" + h + "' is not a CO column (expected CO1, CO2, ...).");
+                        continue;
+                    }
+                    int co = Integer.parseInt(m.group(1));
+                    if (!courseCos.contains(co)) {
+                        errors.add("Header " + ref(1, c) + ": " + h + " does not exist for course " + course.getCode() + ".");
+                        continue;
+                    }
+                    if (!seenCo.add(co)) {
+                        errors.add("Header " + ref(1, c) + ": " + h + " appears more than once.");
+                        continue;
+                    }
+                    Object mv = value(row0.getCell(c), ev);
+                    if (mv == null) continue;
+                    if (!(mv instanceof Double d) || d <= 0) {
+                        errors.add("MAX_MARKS " + ref(0, c) + " must be a number greater than 0 (or empty if " + h + " is not assessed).");
+                        continue;
+                    }
+                    colToCo.put(c, co);
+                    colMax.put(c, d);
+                    colLabel.put(c, h);
+                    assessedCos.add(co);
+                }
+            }
+
+            if (colToCo.isEmpty() && errors.isEmpty()) {
+                errors.add("No question/CO column has a MAX_MARKS value. Fill in MAX_MARKS for at least one column.");
+            }
+
+            // Calculate total max marks per CO across all questions mapped to that CO
+            Map<Integer, Double> coTotalMax = new LinkedHashMap<>();
+            for (Map.Entry<Integer, Integer> e : colToCo.entrySet()) {
+                int col = e.getKey();
+                int co = e.getValue();
+                coTotalMax.merge(co, colMax.get(col), Double::sum);
+            }
+
+            // Parse student rows & aggregate question marks into per-CO MarkEntry records
             LocalDateTime now = LocalDateTime.now();
             Set<String> seenRoll = new HashSet<>();
             int last = sh.getLastRowNum();
-            for (int r = 2; r <= last && errors.size() < MAX_ERRORS; r++) {
+            for (int r = studentStartRow; r <= last && errors.size() < MAX_ERRORS; r++) {
                 Row row = sh.getRow(r);
                 if (row == null) continue;
                 String roll = rollText(row.getCell(0), ev);
                 String name = text(row.getCell(1), ev).trim();
                 boolean anyMark = false;
-                for (int c : colToCo.keySet()) if (value(row.getCell(c), ev) != null) { anyMark = true; break; }
+                for (int c : colToCo.keySet()) {
+                    if (value(row.getCell(c), ev) != null) {
+                        anyMark = true;
+                        break;
+                    }
+                }
                 if (roll.isEmpty() && name.isEmpty() && !anyMark) continue; // empty row
                 if (roll.isEmpty()) {
                     errors.add("Row " + (r + 1) + ": Roll No is missing.");
@@ -242,38 +345,60 @@ public class MarksService {
                     break;
                 }
                 students.add(roll);
+
+                // Accumulate per-CO obtained marks and track whether student attempted at least one question for that CO
+                Map<Integer, Double> coObtained = new LinkedHashMap<>();
+                Map<Integer, Boolean> coPresent = new LinkedHashMap<>();
+                for (int co : coTotalMax.keySet()) {
+                    coObtained.put(co, 0.0);
+                    coPresent.put(co, false);
+                }
+
                 for (Map.Entry<Integer, Integer> e : colToCo.entrySet()) {
                     int c = e.getKey();
-                    double max = colMax.get(c);
+                    int co = e.getValue();
+                    double qMax = colMax.get(c);
                     Object v = value(row.getCell(c), ev);
+
+                    if (v == null || (v instanceof String s && s.trim().equalsIgnoreCase("AB"))
+                            || (v instanceof String s2 && s2.trim().equalsIgnoreCase("ABSENT"))) {
+                        // Question skipped or absent -> contributes 0 marks; coPresent remains unchanged
+                    } else if (v instanceof Double d) {
+                        if (d < 0 || d > qMax + 1e-9) {
+                            errors.add(ref(r, c) + " (" + colLabel.get(c) + "): marks " + trim(d)
+                                    + " must be between 0 and " + trim(qMax) + ".");
+                            continue;
+                        }
+                        coObtained.merge(co, d, Double::sum);
+                        coPresent.put(co, true);
+                    } else {
+                        errors.add(ref(r, c) + " (" + colLabel.get(c) + "): '" + v + "' is not a number (use AB for absent).");
+                    }
+                }
+
+                for (Map.Entry<Integer, Double> coEntry : coTotalMax.entrySet()) {
+                    int co = coEntry.getKey();
+                    double max = coEntry.getValue();
+                    boolean present = coPresent.getOrDefault(co, false);
+                    double obtained = present ? coObtained.getOrDefault(co, 0.0) : 0.0;
+
                     MarkEntry me = new MarkEntry();
                     me.setCourse(course);
                     me.setAssessment(assessment);
                     me.setRollNo(roll);
                     me.setStudentName(name.isEmpty() ? null : name);
-                    me.setCoNumber(e.getValue());
+                    me.setCoNumber(co);
                     me.setMaxMarks(max);
+                    me.setMarksObtained(obtained);
+                    me.setAbsent(!present);
                     me.setUploadedAt(now);
-                    if (v == null || (v instanceof String s && s.trim().equalsIgnoreCase("AB"))
-                            || (v instanceof String s2 && s2.trim().equalsIgnoreCase("ABSENT"))) {
-                        me.setAbsent(true);
-                        me.setMarksObtained(0.0);
-                        absentCells++;
-                    } else if (v instanceof Double d) {
-                        if (d < 0 || d > max + 1e-9) {
-                            errors.add(ref(r, c) + ": marks " + trim(d) + " must be between 0 and " + trim(max) + ".");
-                            continue;
-                        }
-                        me.setAbsent(false);
-                        me.setMarksObtained(d);
-                    } else {
-                        errors.add(ref(r, c) + ": '" + v + "' is not a number (use AB for absent).");
-                        continue;
-                    }
+                    if (!present) absentCells++;
                     entries.add(me);
                 }
             }
-            if (students.isEmpty() && errors.isEmpty()) errors.add("No student rows found below row 2.");
+            if (students.isEmpty() && errors.isEmpty()) {
+                errors.add("No student rows found below row " + studentStartRow + ".");
+            }
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
