@@ -1,141 +1,86 @@
-CO-Track
+# CO-Track
 
-AI-assisted CO → PO1–PO11 mapping, approval, Excel marks upload, and attainment calculation system for the Department of Electronics and Telecommunication Engineering, MKSSS's Cummins College of Engineering for Women, Pune.
+AI-assisted **CO → PO1–PO11** mapping, approval, Excel marks upload, and attainment calculation system for the **Department of Electronics and Telecommunication Engineering, MKSSS's Cummins College of Engineering for Women, Pune**.
 
-co-track/
-├── backend/    Spring Boot · Java 21 · JPA · MySQL / H2 · Apache POI · OpenPDF   (port 8080)
-└── frontend/   React 18 · TypeScript · Vite · Tailwind · Recharts · Axios        (port 5173)
+    co-track/
+    ├── backend/    Spring Boot · Java 21 · JPA · MySQL / H2 · Apache POI · OpenPDF   (port 8080)
+    └── frontend/   React 18 · TypeScript · Vite · Tailwind · Recharts · Axios            (port 5173)
 
+## Prerequisites
 
-Prerequisites
+| Tool | Version |
+| :--- | :--- |
+| **JDK** | 21 |
+| **Maven** | 3.9+ |
+| **Node.js** | 18+ (22 tested) |
+| **MySQL** | 8.x (optional — see "No MySQL?" below) |
 
-Tool
+## Run It Locally
 
-Version
+### 1. Database (MySQL)
+The application creates the `cotrack` database and tables automatically (`createDatabaseIfNotExist=true`, `ddl-auto=update`). It only requires a MySQL user with privileges to create databases. Defaults are `root` / `root` on `localhost:3306`:
 
-JDK
+    # Override if yours differ
+    export DB_USER=root
+    export DB_PASSWORD=your_password
+    # Optional: DB_HOST, DB_PORT
 
-21
+### 2. Backend
 
-Maven
+    cd backend
+    mvn spring-boot:run
 
-3.9+
+On first start, it seeds `PO1`–`PO11`, 50 courses, and their Course Outcomes (log line: `Seeded 50 courses and 212 course outcomes`). Verify at: `http://localhost:8080/api/courses`
 
-Node.js
+### 3. Frontend
 
-18+ (22 tested)
+    cd frontend
+    npm install
+    npm run dev
 
-MySQL
+Open `http://localhost:5173`. If the backend is not running on `localhost:8080`, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL`.
 
-8.x (optional — see "No MySQL?" below)
+### No MySQL? Use the Built-in File Database
 
-Run It Locally
+    cd backend
+    mvn spring-boot:run -Dspring-boot.run.profiles=h2
 
-1. Database (MySQL)
+Data is stored in `backend/data/`. All features work identically.
 
-The application creates the cotrack database and tables automatically (createDatabaseIfNotExist=true, ddl-auto=update). It only requires a MySQL user with privileges to create databases. Defaults are root / root on localhost:3306:
+## Production Build
 
-# Override if your credentials differ
-export DB_USER=root
-export DB_PASSWORD=your_password
-# Optional: DB_HOST, DB_PORT
+    cd backend  && mvn clean package          # -> target/cotrack-1.0.0.jar  (java -jar ...)
+    cd frontend && npm run build              # -> dist/  (serve with any static server)
 
+Set `CORS_ORIGINS=https://your-frontend-host` when the frontend is not served from `http://localhost:5173`.
 
-2. Backend
+## How to Use
 
-cd backend
-mvn spring-boot:run
+1. **Top bar:** Select a course, enter your name, and choose your role (`Faculty` / `Coordinator` / `HOD` — required to edit or approve).
+2. **AI CO–PO Mapping & Approval:** Click **Run AI suggestions** → adjust correlation strength (`0–3`) or justification → click **Approve** or **Approve all**.
+3. **Excel Marks Upload:** Choose `ISE` / `ESE` / `PR_OR` / `T1` / `T2` → download the template → fill marks → upload.
+4. **CO & PO Attainment:** Review per-CO attainment levels, the achieved CO–PO matrix, the `PO1`–`PO11` table and chart, customize thresholds per course, and export PDF or Excel reports.
 
+## Rules Implemented
 
-On first startup, the backend seeds PO1–PO11, 50 courses, and their Course Outcomes (Seeded 50 courses and 212 course outcomes). Verify at http://localhost:8080/api/courses.
+- **Program Outcomes:** Strictly `PO1`–`PO11` (no `PO12` and no PSOs).
+- **Approval Workflow:** Stored in the database (`status = APPROVED`, `approved_by`, `approved_at`). Re-running AI suggestions never overwrites approved or user-edited rows. Editing an already-approved row prompts for confirmation and resets its status to pending until re-approved.
+- **PO Attainment:** Computed exclusively from `APPROVED` mappings with strength `> 0`.
+- **Excel Marks Upload:** Row 1 holds `MAX_MARKS` per CO; Row 2 holds `Roll No | Student Name | CO1 | CO2 …`. Entering `AB`, `Absent`, or leaving a cell blank records `absent = true` with `marks_obtained = 0` while keeping the student in the total denominator. Leaving `MAX_MARKS` blank marks that CO as not assessed in that component. Re-uploading for the same course and component replaces the previous upload; any validation error rejects the entire file atomically.
+- **CO Attainment Level per Assessment:**
+  - $P$ = percentage of **all** students (absentees included) scoring $\ge \text{passPercent}\%$ (default `50%`) of the CO's maximum marks.
+  - **Level 3:** $P > \text{level2Upper}$ (default `> 60%`)
+  - **Level 1:** $P \ge \text{level1Upper}$ (editable per course, e.g., `40%` or `60%`)
+  - **Level 2:** $50\% \le P \le \text{level2Upper}$ (`50–60%` band)
+  - All three thresholds (`passPercent`, `level1Upper`, `level2Upper`) are editable per course in the UI.
+  - **Final CO Level:** Simple average across the assessments that evaluated that CO (stored and returned under the numeric field `level`).
+- **CO–PO Contribution & PO Attainment:**
+  - $\text{CO–PO Contribution} = (\text{Approved Strength} \times \text{Final CO Level}) \div 3$
+  - $\text{PO Attainment} = \text{simple average of all approved CO–PO contributions mapped to that PO}$.
 
-3. Frontend
+## Important Notes
 
-cd frontend
-npm install
-npm run dev
-
-
-Open http://localhost:5173 in your browser.
-
-If the backend is not running on localhost:8080, copy frontend/.env.example to frontend/.env and update VITE_API_URL.
-
-No MySQL? Use the Built-In H2 File Database
-
-cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=h2
-
-
-Data is persisted locally in backend/data/. All features behave identically.
-
-Production Build & Deployment
-
-cd backend  && mvn clean package          # -> target/cotrack-1.0.0.jar (java -jar ...)
-cd frontend && npm run build              # -> dist/ (serve with any static host)
-
-
-Set CORS_ORIGINS=https://your-frontend-host when hosting the frontend outside http://localhost:5173.
-
-External LLM Note: No external LLM API key is required for deployment; SuggestionEngine.java runs self-contained offline.
-
-Cloud Hosting Note (e.g., Render): If deploying on a platform with ephemeral container storage, use a managed external MySQL/PostgreSQL database rather than local file storage (backend/data/) so records persist across restarts.
-
-How to Use
-
-Top Bar: Select a course, enter your name, and choose your role (Faculty / Coordinator / HOD) to enable editing or approvals.
-
-Courses & Official COs: Review, add, edit, or delete courses and Course Outcomes.
-
-AI CO–PO Mapping & Approval: Click Run AI suggestions, adjust correlation strengths (0–3) or justifications, and click Approve or Approve all.
-
-Excel Marks Upload: Select an assessment component (ISE, ESE, PR_OR, T1, or T2), download the generated Excel template, fill student marks, and upload.
-
-CO & PO Attainment: Review per-assessment pass rates, final CO levels, the Achieved CO–PO Attainment Matrix, the PO1–PO11 chart with bar-by-bar calculation explanations, edit course thresholds, and export PDF or Excel reports.
-
-Rules Implemented
-
-Program Outcomes Scope: Only PO1–PO11 are modeled. No PO12 or PSOs are included.
-
-Mapping Approval Workflow: Approvals are stored in the database (status = APPROVED, approved_by, approved_at). Re-running AI suggestions never overwrites approved or user-edited mappings. Editing an approved mapping resets it to pending until re-approved.
-
-PO Attainment Eligibility: Only APPROVED mappings with strength > 0 contribute to PO attainment.
-
-Excel Template & Upload Rules:
-
-Row 1 holds MAX_MARKS per CO; Row 2 holds Roll No | Student Name | CO1 | CO2 ....
-
-AB, Absent, or blank cells are recorded as absent = true with marks_obtained = 0, keeping the student in the total denominator.
-
-A CO column with an empty MAX_MARKS cell is treated as not assessed in this component.
-
-Re-uploading for the same course and assessment component replaces the previous upload; any validation error rejects the entire file atomically.
-
-CO Attainment Level Rules (Editable per Course):
-
-$P$ = percentage of all students (absentees included) scoring $\ge \text{passPercent}\%$ (default 50%) of the CO's maximum marks.
-
-Level 3: $P > \text{level2Upper}$ (default > 60%).
-
-Level 1: $P \ge \text{level1Upper}$ (editable threshold, e.g., 40% or 60%).
-
-Level 2: $50\% \le P \le \text{level2Upper}$ (50–60% band).
-
-Final CO Level: Simple average of the levels across all uploaded assessments that evaluated that CO.
-
-CO–PO Contribution & PO Attainment Formula:
-
-
-$$\text{CO–PO Contribution} = \frac{\text{Approved Mapping Strength} \times \text{Final CO Level}}{3}$$
-
-
-PO Attainment = simple average of all approved CO contributions mapped to that PO.
-
-Important Notes
-
-Course Outcomes & Placeholders: Semester 5 and 6 placeholder COs are flagged with an amber placeholder badge on initial seed. Both placeholder and official CO descriptions can be edited or managed in Courses & Official COs, or customized in bulk via backend/src/main/resources/curriculum.json on a fresh database.
-
-Seeded Curriculum Count: All 50 courses and 212 Course Outcomes (Sem 3: 36, Sem 4: 37, Sem 5: 70, Sem 6: 69) are loaded automatically on startup. Additional COs can be added through the UI or curriculum.json.
-
-Rule-Based AI Engine (SuggestionEngine.java): Mapping suggestions are generated deterministically from CO action verbs, Bloom's taxonomy levels, and domain keywords—requiring no external API key and working completely offline as a draft for faculty review.
-
-Authentication: The current build has no login screen; user identity and role are passed via headers (X-User, X-User-Role) for audit logging. Add Spring Security / SSO before deploying to an untrusted public network.
+1. **CO Text Editing:** Semester 5 and 6 Course Outcomes were initialized with auto-drafted placeholder descriptions (marked with an amber `placeholder` badge) because only CO counts were provided in the curriculum specification. Both official (Semester 3/4) and placeholder (Semester 5/6) CO descriptions can be edited directly in **Courses & Official COs**, or bulk-loaded from `backend/src/main/resources/curriculum.json` on a fresh database.
+2. **CO Count:** The curriculum specification lists 212 total Course Outcomes across the 50 courses (`Sem 3 = 36`, `Sem 4 = 37`, `Sem 5 = 70`, `Sem 6 = 69`). Additional COs can be added via the UI or `curriculum.json`.
+3. **Rule-Based Suggestion Engine:** `SuggestionEngine.java` uses deterministic keyword and Bloom's taxonomy action-verb matching to score each PO. It requires no external API key and works completely offline as a faculty review draft.
+4. **Authentication:** There is no login system; name and role are passed via request headers (`X-User`, `X-User-Role`) and recorded as the approver. Add Spring Security or institutional SSO before deploying outside a trusted network.
