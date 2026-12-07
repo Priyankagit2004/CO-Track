@@ -67,6 +67,16 @@ export default function AttainmentView({ course, notify }: ViewProps) {
   const chart = (data?.poAttainment ?? []).map((p) => ({ po: p.po, attainment: p.attainment ?? 0, mapped: p.attainment != null }));
   const noMarks = data != null && data.assessments.length === 0;
 
+  // Dynamic chart insight metrics
+  const mappedPos = (data?.poAttainment ?? []).filter((p): p is typeof p & { attainment: number } => p.attainment != null);
+  const unmappedPos = (data?.poAttainment ?? []).filter((p) => p.attainment == null);
+  const meanAttainment =
+    mappedPos.length > 0 ? mappedPos.reduce((acc, p) => acc + p.attainment, 0) / mappedPos.length : null;
+  const maxVal = mappedPos.length > 0 ? Math.max(...mappedPos.map((p) => p.attainment)) : null;
+  const minVal = mappedPos.length > 0 ? Math.min(...mappedPos.map((p) => p.attainment)) : null;
+  const strongestPos = maxVal != null ? mappedPos.filter((p) => Math.abs(p.attainment - maxVal) < 1e-6) : [];
+  const weakestPos = minVal != null ? mappedPos.filter((p) => Math.abs(p.attainment - minVal) < 1e-6) : [];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -87,8 +97,8 @@ export default function AttainmentView({ course, notify }: ViewProps) {
           <div className="flex flex-wrap items-end gap-4">
             {[
               ["pass", "Student pass % of CO max", "≥ this % of the CO's maximum marks = passed"],
-              ["l1", "Level 1 upper boundary %", "P ≤ this → level 1"],
-              ["l2", "Level 2 upper boundary %", "P ≤ this → level 2, above → level 3"],
+              ["l1", "Level 1 threshold %", "P ≥ this % → level 1 (editable, e.g. 40 or 60)"],
+              ["l2", "Level 2 / 3 upper %", "50–60% → level 2; > 60% → level 3"],
             ].map(([k, label, hint]) => (
               <label key={k} className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
@@ -262,20 +272,49 @@ export default function AttainmentView({ course, notify }: ViewProps) {
             </table>
           </section>
 
-          <section className="card p-4">
-            <div className="mb-2 text-sm font-semibold text-navy">PO attainment chart (scale 0–3)</div>
-            <div style={{ width: "100%", height: 360 }}>
-              <ResponsiveContainer>
-                <BarChart data={chart} margin={{ top: 20, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid stroke="#DCE3EA" vertical={false} />
-                  <XAxis dataKey="po" tick={{ fill: "#687789", fontSize: 12 }} />
-                  <YAxis domain={[0, 3]} ticks={[0, 1, 2, 3]} tick={{ fill: "#687789", fontSize: 12 }} />
-                  <Tooltip formatter={(v: number, _n, item) => [item.payload.mapped ? v.toFixed(2) : "not mapped / no data", "Attainment"]} />
-                  <Bar dataKey="attainment" fill="#315A7D" radius={[3, 3, 0, 0]}>
-                    <LabelList dataKey="attainment" position="top" formatter={(v: number) => (v > 0 ? v.toFixed(2) : "")} style={{ fill: "#263445", fontSize: 11 }} />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+          <section className="card flex flex-col justify-between p-4">
+            <div>
+              <div className="mb-2 text-sm font-semibold text-navy">PO attainment chart (scale 0–3)</div>
+              <div style={{ width: "100%", height: 340 }}>
+                <ResponsiveContainer>
+                  <BarChart data={chart} margin={{ top: 20, right: 10, left: -10, bottom: 0 }}>
+                    <CartesianGrid stroke="#DCE3EA" vertical={false} />
+                    <XAxis dataKey="po" tick={{ fill: "#687789", fontSize: 12 }} />
+                    <YAxis domain={[0, 3]} ticks={[0, 1, 2, 3]} tick={{ fill: "#687789", fontSize: 12 }} />
+                    <Tooltip formatter={(v: number, _n, item) => [item.payload.mapped ? v.toFixed(2) : "not mapped / no data", "Attainment"]} />
+                    <Bar dataKey="attainment" fill="#315A7D" radius={[3, 3, 0, 0]}>
+                      <LabelList dataKey="attainment" position="top" formatter={(v: number) => (v > 0 ? v.toFixed(2) : "")} style={{ fill: "#263445", fontSize: 11 }} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Chart interpretation box */}
+            <div className="mt-4 rounded border border-line bg-page p-3 text-xs text-navy">
+              <div className="mb-1.5 font-semibold">What this chart shows</div>
+              {mappedPos.length > 0 ? (
+                <ul className="space-y-1 text-muted">
+                  <li>
+                    <b className="text-navy">Coverage:</b> <b className="text-navy">{mappedPos.length}</b> of 11 POs mapped ({unmappedPos.length} unmapped shown at 0), with an average attainment of <b className="text-navy">{meanAttainment!.toFixed(2)} / 3.00</b>.
+                  </li>
+                  <li>
+                    <b className="text-navy">Strongest attainment ({maxVal!.toFixed(2)}):</b>{" "}
+                    {strongestPos.map((p) => `${p.po} (${p.title})`).join(", ")}.
+                  </li>
+                  <li>
+                    <b className="text-navy">Lowest mapped ({minVal!.toFixed(2)}):</b>{" "}
+                    {weakestPos.map((p) => `${p.po} (${p.title})`).join(", ")} — primary area for improvement.
+                  </li>
+                  <li>
+                    <b className="text-navy">How to read bars:</b> Each bar is the mean of <code>(CO Level × Mapping Weight) ÷ 3</code> across approved COs (1 = low, 2 = moderate, 3 = high).
+                  </li>
+                </ul>
+              ) : (
+                <p className="text-muted">
+                  Upload assessment marks and approve CO–PO mappings to populate Program Outcome attainment bars on the 0–3 scale.
+                </p>
+              )}
             </div>
           </section>
         </div>

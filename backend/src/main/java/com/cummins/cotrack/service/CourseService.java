@@ -200,8 +200,8 @@ public class CourseService {
     public SettingsDto updateSettings(Long courseId, SettingsDto req) {
         if (req.passPercent() <= 0 || req.passPercent() > 100)
             throw ApiException.badRequest("Student pass percentage must be between 0 (exclusive) and 100.");
-        if (req.level1Upper() <= 0 || req.level2Upper() > 100 || req.level1Upper() >= req.level2Upper())
-            throw ApiException.badRequest("Level thresholds must satisfy 0 < Level 1 upper < Level 2 upper <= 100.");
+        if (req.level1Upper() <= 0 || req.level2Upper() > 100 || req.level1Upper() > req.level2Upper())
+            throw ApiException.badRequest("Level thresholds must satisfy 0 < Level 1 threshold <= Level 2 upper <= 100.");
         CourseSettings s = settingsFor(courseId);
         s.setPassPercent(req.passPercent());
         s.setLevel1Upper(req.level1Upper());
