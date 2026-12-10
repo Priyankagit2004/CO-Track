@@ -1,7 +1,8 @@
 import axios from "axios";
 import type {
   AssessmentSummary, Attainment, Course, CourseDetail, CreateCourseRequest, CreateOutcomeRequest,
-  MappingCell, MappingMatrix, Outcome, Settings, SuggestResult, UploadResult, User,
+  MappingActionRequest, MappingCell, MappingMatrix, MappingUploadResult, Outcome, Settings,
+  SuggestResult, UpdateOutcomeRequest, UploadResult, User,
 } from "./types";
 
 const http = axios.create({ baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080/api" });
@@ -76,6 +77,8 @@ export const api = {
     http.delete<{ status: string }>(`/courses/${id}`).then((r) => r.data),
   addOutcome: (courseId: number, req: CreateOutcomeRequest) =>
     http.post<Outcome>(`/courses/${courseId}/outcomes`, req).then((r) => r.data),
+  updateOutcome: (outcomeId: number, req: UpdateOutcomeRequest) =>
+    http.put<Outcome>(`/outcomes/${outcomeId}`, req).then((r) => r.data),
   editPlaceholder: (outcomeId: number, description: string) =>
     http.put<Outcome>(`/outcomes/${outcomeId}`, { description }).then((r) => r.data),
   deleteOutcome: (courseId: number, outcomeId: number) =>
@@ -83,8 +86,17 @@ export const api = {
 
   matrix: (id: number) => http.get<MappingMatrix>(`/courses/${id}/mappings`).then((r) => r.data),
   suggest: (id: number) => http.post<SuggestResult>(`/courses/${id}/mappings/suggest`).then((r) => r.data),
+  uploadMappingFile: (id: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return http.post<MappingUploadResult>(`/courses/${id}/mappings/upload`, fd).then((r) => r.data);
+  },
   updateMapping: (outcomeId: number, po: string, strength?: number, justification?: string) =>
     http.put<MappingCell>("/mappings", { outcomeId, po, strength, justification }).then((r) => r.data),
+  acceptSuggestion: (req: MappingActionRequest) =>
+    http.post<MappingCell>("/mappings/accept", req).then((r) => r.data),
+  declineSuggestion: (req: MappingActionRequest) =>
+    http.post<MappingCell>("/mappings/decline", req).then((r) => r.data),
   approve: (mappingId: number) => http.post<MappingCell>(`/mappings/${mappingId}/approve`).then((r) => r.data),
   approveAll: (id: number) => http.post<{ approved: number }>(`/courses/${id}/mappings/approve-all`).then((r) => r.data),
 

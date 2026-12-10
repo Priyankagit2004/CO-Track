@@ -7,10 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Offline, deterministic CO -> PO suggestion engine (no external API, no API key).
- * It reads the CO sentence, detects the Bloom action verb and domain cues, scores each of
- * PO1..PO11 and returns strength (1-3), a confidence percentage and a justification.
- * Faculty always review and approve; nothing here is final.
+ * Offline, deterministic CO -> PO & Bloom's level suggestion engine (no external API, no API key).
  */
 @Component
 public class SuggestionEngine {
@@ -20,9 +17,15 @@ public class SuggestionEngine {
     private record Cue(int po, double weight, double cap, Pattern pattern, String reason) {}
 
     private static Pattern p(String regex) {
-        // group(1) is the whole matched word, e.g. "analyze" rather than the stem "analy"
         return Pattern.compile("\\b((?:" + regex + ")\\w*)", Pattern.CASE_INSENSITIVE);
     }
+
+    private static final Pattern BLOOM_L1 = p("define|list|memoriz|recall|state|name|label|match|recogni[sz]|identify|describe");
+    private static final Pattern BLOOM_L2 = p("explain|interpret|illustrate|classif|elaborate|understand|demonstrate|summariz|paraphras|discuss");
+    private static final Pattern BLOOM_L3 = p("appl(y|ication)|utili[sz]e|implement|use\\b|make use|select|solve|comput|calculat|demonstrat");
+    private static final Pattern BLOOM_L4 = p("analy[sz]|examine|infer|distinguish|compare|compar|differenc|diagnos|investigat|categoriz");
+    private static final Pattern BLOOM_L5 = p("evaluat|assess|critiqu|justif|validat|verif|measur|test|select appropriate");
+    private static final Pattern BLOOM_L6 = p("design|develop|creat|build|prototyp|architect|formulat|construct|plan|synthesi[sz]");
 
     private static final List<Cue> CUES = List.of(
             // PO1 - Engineering knowledge
@@ -80,12 +83,35 @@ public class SuggestionEngine {
 
     private static final Set<String> NON_TECHNICAL_TAGS = Set.of("VEC", "AEC", "EEM", "PROJECT");
 
+    /** Detects one or more Bloom's taxonomy levels (1..6) from CO text. */
+    public List<Integer> detectBloomLevels(String coText) {
+        if (coText == null || coText.isBlank()) {
+            return List.of(2);
+        }
+        List<Integer> levels = new ArrayList<>();
+        addIfMatches(levels, 1, BLOOM_L1, coText);
+        addIfMatches(levels, 2, BLOOM_L2, coText);
+        addIfMatches(levels, 3, BLOOM_L3, coText);
+        addIfMatches(levels, 4, BLOOM_L4, coText);
+        addIfMatches(levels, 5, BLOOM_L5, coText);
+        addIfMatches(levels, 6, BLOOM_L6, coText);
+        if (levels.isEmpty()) {
+            return List.of(2);
+        }
+        return levels;
+    }
+
+    private static void addIfMatches(List<Integer> target, int level, Pattern pattern, String text) {
+        if (pattern.matcher(text).find()) {
+            target.add(level);
+        }
+    }
+
     public List<Suggestion> suggest(String coText, String courseType) {
         Map<Integer, Double> score = new HashMap<>();
         Map<Integer, List<String>> reasons = new HashMap<>();
         Map<Integer, LinkedHashSet<String>> matched = new HashMap<>();
 
-        // Technical-content baseline for engineering courses.
         String type = courseType == null ? "" : courseType.toUpperCase(Locale.ROOT);
         boolean technical = NON_TECHNICAL_TAGS.stream().noneMatch(type::contains);
         if (technical) {
@@ -94,7 +120,6 @@ public class SuggestionEngine {
                     .add("the course content is core engineering subject matter");
         }
 
-        // Accumulate per-PO contributions: each cue is capped, and each PO is capped overall below.
         for (Cue cue : CUES) {
             Matcher m = cue.pattern().matcher(coText);
             LinkedHashSet<String> hits = new LinkedHashSet<>();

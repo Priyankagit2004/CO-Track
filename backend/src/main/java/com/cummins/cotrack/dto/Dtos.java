@@ -11,7 +11,8 @@ public final class Dtos {
     public record CourseDto(Long id, String code, String name, String courseType, String year, int semester,
                             int credits, int iseMarks, int eseMarks, int prOrMarks, int totalMarks) {}
 
-    public record OutcomeDto(Long id, int coNumber, String description, boolean placeholder) {}
+    public record OutcomeDto(Long id, int coNumber, String description, List<Integer> bloomLevels,
+                             boolean placeholder) {}
 
     public record CourseDetailDto(CourseDto course, List<OutcomeDto> outcomes) {}
 
@@ -19,13 +20,15 @@ public final class Dtos {
                                       int credits, int iseMarks, int eseMarks, int prOrMarks,
                                       List<String> outcomes) {}
 
-    public record CreateOutcomeRequest(Integer coNumber, String description) {}
+    public record CreateOutcomeRequest(Integer coNumber, String description, List<Integer> bloomLevels) {}
+
+    public record UpdateOutcomeRequest(String description, List<Integer> bloomLevels) {}
 
     public record MappingCellDto(Long mappingId, String po, int strength, Integer confidence, String justification,
                                  String status, String approvedBy, LocalDateTime approvedAt, boolean userEdited) {}
 
-    public record MappingRowDto(Long outcomeId, int coNumber, String description, boolean placeholder,
-                                List<MappingCellDto> cells) {}
+    public record MappingRowDto(Long outcomeId, int coNumber, String description, List<Integer> bloomLevels,
+                                boolean placeholder, List<MappingCellDto> cells) {}
 
     public record MappingMatrixDto(CourseDto course, List<PoDto> pos, List<MappingRowDto> rows,
                                    int approvedCount, int pendingCount) {}
@@ -33,6 +36,12 @@ public final class Dtos {
     public record SuggestResultDto(int created, int updated, int removed, int skippedApproved, int skippedEdited) {}
 
     public record MappingUpdateRequest(Long outcomeId, String po, Integer strength, String justification) {}
+
+    public record MappingActionRequest(Long mappingId, Long outcomeId, String po,
+                                     Integer strength, String justification) {}
+
+    public record MappingUploadResultDto(boolean success, int importedCount, int updatedCount,
+                                         int bloomUpdatedCount, List<String> errors) {}
 
     public record SettingsDto(double passPercent, double level1Upper, double level2Upper) {}
 

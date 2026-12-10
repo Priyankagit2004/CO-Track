@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "../api";
 import type { Course, CourseDetail } from "../types";
 import type { ViewProps } from "../App";
-import { detectBloom } from "../utils/bloom";
 
 interface Props extends ViewProps {
   courses: Course[];
@@ -10,21 +9,28 @@ interface Props extends ViewProps {
   onCoursesChanged?: () => void;
 }
 
+const BLOOM_LEVELS = [
+  { level: 1, short: "L1", label: "Remember" },
+  { level: 2, short: "L2", label: "Understand" },
+  { level: 3, short: "L3", label: "Apply" },
+  { level: 4, short: "L4", label: "Analyze" },
+  { level: 5, short: "L5", label: "Evaluate" },
+  { level: 6, short: "L6", label: "Create" },
+];
+
 export default function CoursesView({ courses, course, onSelect, onCoursesChanged, user, notify }: Props) {
   const [detail, setDetail] = useState<CourseDetail | null>(null);
   const [localCourses, setLocalCourses] = useState<Course[]>(courses);
   const [filter, setFilter] = useState("");
-  const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; text: string; bloomLevels: number[] } | null>(null);
 
-  // Two-click delete confirmations (never blocked by browser dialogs)
   const [confirmDeleteCoId, setConfirmDeleteCoId] = useState<number | null>(null);
   const [confirmDeleteCourse, setConfirmDeleteCourse] = useState(false);
 
-  // Add new CO state
   const [addingCo, setAddingCo] = useState(false);
   const [newCoText, setNewCoText] = useState("");
+  const [newCoBlooms, setNewCoBlooms] = useState<number[]>([]);
 
-  // Add new Subject modal state
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [subCode, setSubCode] = useState("");
   const [subName, setSubName] = useState("");
@@ -61,6 +67,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
       setEditing(null);
       setAddingCo(false);
       setNewCoText("");
+      setNewCoBlooms([]);
       setConfirmDeleteCoId(null);
       setConfirmDeleteCourse(false);
     } else {
@@ -81,11 +88,23 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
     return [...m.entries()];
   }, [localCourses, filter]);
 
+  const toggleLevel = (current: number[], lvl: number) =>
+    current.includes(lvl)
+      ? current.filter((x) => x !== lvl)
+      : [...current, lvl].sort((a, b) => a - b);
+
   const saveOfficialText = async () => {
     if (!editing) return;
+    if (editing.bloomLevels.length === 0) {
+      notify("Select at least one Bloom's level.", "error");
+      return;
+    }
     try {
-      await api.editPlaceholder(editing.id, editing.text);
-      notify("CO text saved.", "success");
+      await api.updateOutcome(editing.id, {
+        description: editing.text,
+        bloomLevels: editing.bloomLevels,
+      });
+      notify("CO text and Bloom's levels saved.", "success");
       setEditing(null);
       if (course) load(course.id);
     } catch (e) {
@@ -96,9 +115,13 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
   const handleAddCo = async () => {
     if (!course || !newCoText.trim()) return;
     try {
-      await api.addOutcome(course.id, { description: newCoText.trim() });
+      await api.addOutcome(course.id, {
+        description: newCoText.trim(),
+        bloomLevels: newCoBlooms.length > 0 ? newCoBlooms : undefined,
+      });
       notify("New CO added.", "success");
       setNewCoText("");
+      setNewCoBlooms([]);
       setAddingCo(false);
       load(course.id);
     } catch (e) {
@@ -424,6 +447,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                     onClick={() => {
                       setAddingCo((v) => !v);
                       setNewCoText("");
+                      setNewCoBlooms([]);
                     }}
                     disabled={!user.name.trim()}
                     title={user.name.trim() ? "" : "Enter your name in the top bar first"}
@@ -433,7 +457,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                 </div>
 
                 {addingCo && (
-                  <div className="border-b border-line bg-page p-3 space-y-2">
+                  <div className="space-y-2 border-b border-line bg-page p-3">
                     <div className="text-xs font-semibold text-navy">
                       New CO{detail.outcomes.length + 1} Description
                     </div>
@@ -444,6 +468,26 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                       value={newCoText}
                       onChange={(e) => setNewCoText(e.target.value)}
                     />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-muted">Bloom&apos;s levels (leave blank to auto-detect):</span>
+                      {BLOOM_LEVELS.map((b) => {
+                        const checked = newCoBlooms.includes(b.level);
+                        return (
+                          <button
+                            key={b.level}
+                            type="button"
+                            onClick={() => setNewCoBlooms((prev) => toggleLevel(prev, b.level))}
+                            className={`rounded border px-2 py-0.5 text-xs ${
+                              checked
+                                ? "border-navy bg-navy text-white"
+                                : "border-line bg-white text-muted hover:text-navy"
+                            }`}
+                          >
+                            {b.short} · {b.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <div className="flex gap-2">
                       <button
                         type="button"
@@ -463,21 +507,31 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                 <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="th w-28">CO</th>
+                      <th className="th w-40">CO &amp; Bloom&apos;s</th>
                       <th className="th">Course Outcome</th>
                       <th className="th w-44 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {detail.outcomes.map((o) => {
-                      const bloom = detectBloom(o.description);
+                      const levels = o.bloomLevels?.length ? o.bloomLevels : [2];
                       return (
                         <tr key={o.id}>
-                          <td className="td font-medium text-navy">
+                          <td className="td align-top font-medium text-navy">
                             <div>CO{o.coNumber}</div>
-                            <span className="mt-0.5 inline-block rounded border border-line bg-page px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                              {bloom.level} · {bloom.label}
-                            </span>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {levels.map((lvl) => {
+                                const meta = BLOOM_LEVELS.find((b) => b.level === lvl);
+                                return (
+                                  <span
+                                    key={lvl}
+                                    className="inline-block rounded border border-line bg-page px-1.5 py-0.5 text-[10px] font-medium text-muted"
+                                  >
+                                    L{lvl}{meta ? ` · ${meta.label}` : ""}
+                                  </span>
+                                );
+                              })}
+                            </div>
                           </td>
                           <td className="td">
                             {editing?.id === o.id ? (
@@ -486,8 +540,33 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                                   className="input w-full"
                                   rows={2}
                                   value={editing.text}
-                                  onChange={(e) => setEditing({ id: o.id, text: e.target.value })}
+                                  onChange={(e) => setEditing({ ...editing, text: e.target.value })}
                                 />
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs text-muted">Bloom&apos;s levels:</span>
+                                  {BLOOM_LEVELS.map((b) => {
+                                    const checked = editing.bloomLevels.includes(b.level);
+                                    return (
+                                      <button
+                                        key={b.level}
+                                        type="button"
+                                        onClick={() =>
+                                          setEditing({
+                                            ...editing,
+                                            bloomLevels: toggleLevel(editing.bloomLevels, b.level),
+                                          })
+                                        }
+                                        className={`rounded border px-2 py-0.5 text-xs ${
+                                          checked
+                                            ? "border-navy bg-navy text-white"
+                                            : "border-line bg-white text-muted hover:text-navy"
+                                        }`}
+                                      >
+                                        {b.short} · {b.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                                 <div className="flex gap-2">
                                   <button type="button" className="btn-primary" onClick={saveOfficialText} disabled={!user.name.trim()}>
                                     Save
@@ -506,7 +585,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                               </span>
                             )}
                           </td>
-                          <td className="td text-right">
+                          <td className="td text-right align-top">
                             {editing?.id !== o.id && (
                               <div className="inline-flex gap-1.5">
                                 {confirmDeleteCoId === o.id ? (
@@ -531,9 +610,15 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                                     <button
                                       type="button"
                                       className="btn-outline"
-                                      onClick={() => setEditing({ id: o.id, text: o.description })}
+                                      onClick={() =>
+                                        setEditing({
+                                          id: o.id,
+                                          text: o.description,
+                                          bloomLevels: [...levels],
+                                        })
+                                      }
                                       disabled={!user.name.trim()}
-                                      title={user.name.trim() ? "Edit CO wording" : "Enter your name in the top bar first"}
+                                      title={user.name.trim() ? "Edit CO wording & Bloom's levels" : "Enter your name in the top bar first"}
                                     >
                                       Edit
                                     </button>

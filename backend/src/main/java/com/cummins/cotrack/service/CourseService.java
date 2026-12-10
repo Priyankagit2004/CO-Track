@@ -7,8 +7,8 @@ import com.cummins.cotrack.web.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class CourseService {
@@ -18,16 +18,19 @@ public class CourseService {
     private final CourseSettingsRepository settings;
     private final MappingRepository mappingRepo;
     private final MarkEntryRepository markRepo;
+    private final SuggestionEngine suggestionEngine;
 
     public CourseService(CourseRepository courses, CourseOutcomeRepository outcomes,
                          ProgramOutcomeRepository pos, CourseSettingsRepository settings,
-                         MappingRepository mappingRepo, MarkEntryRepository markRepo) {
+                         MappingRepository mappingRepo, MarkEntryRepository markRepo,
+                         SuggestionEngine suggestionEngine) {
         this.courses = courses;
         this.outcomes = outcomes;
         this.pos = pos;
         this.settings = settings;
         this.mappingRepo = mappingRepo;
         this.markRepo = markRepo;
+        this.suggestionEngine = suggestionEngine;
     }
 
     public static CourseDto toDto(Course c) {
@@ -37,6 +40,44 @@ public class CourseService {
 
     public static PoDto toDto(ProgramOutcome p) {
         return new PoDto(p.getCode(), p.getNumber(), p.getTitle(), p.getDescription());
+    }
+
+    public List<Integer> resolveBloomLevels(CourseOutcome o) {
+        List<Integer> parsed = parseBloomCsv(o.getBloomLevels());
+        if (!parsed.isEmpty()) {
+            return parsed;
+        }
+        return suggestionEngine.detectBloomLevels(o.getDescription());
+    }
+
+    public static List<Integer> parseBloomCsv(String csv) {
+        if (csv == null || csv.isBlank()) return List.of();
+        Set<Integer> set = new TreeSet<>();
+        for (String token : csv.split("[,;\\s/]+")) {
+            String cleaned = token.trim().replaceAll("(?i)^(?:L|BT|BLOOM)", "");
+            if (cleaned.isEmpty()) continue;
+            try {
+                int val = Integer.parseInt(cleaned);
+                if (val >= 1 && val <= 6) set.add(val);
+            } catch (NumberFormatException ignored) {
+                // ignore non-numeric token
+            }
+        }
+        return new ArrayList<>(set);
+    }
+
+    public static String formatBloomCsv(List<Integer> levels) {
+        if (levels == null || levels.isEmpty()) return null;
+        Set<Integer> sorted = new TreeSet<>();
+        for (Integer lvl : levels) {
+            if (lvl != null && lvl >= 1 && lvl <= 6) sorted.add(lvl);
+        }
+        if (sorted.isEmpty()) return null;
+        return sorted.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    public OutcomeDto toOutcomeDto(CourseOutcome o) {
+        return new OutcomeDto(o.getId(), o.getCoNumber(), o.getDescription(), resolveBloomLevels(o), o.isPlaceholder());
     }
 
     public Course requireCourse(Long id) {
@@ -52,7 +93,7 @@ public class CourseService {
     public CourseDetailDto detail(Long id) {
         Course c = requireCourse(id);
         List<OutcomeDto> cos = outcomes.findByCourseIdOrderByCoNumberAsc(id).stream()
-                .map(o -> new OutcomeDto(o.getId(), o.getCoNumber(), o.getDescription(), o.isPlaceholder()))
+                .map(this::toOutcomeDto)
                 .toList();
         return new CourseDetailDto(toDto(c), cos);
     }
@@ -62,7 +103,6 @@ public class CourseService {
         return pos.findAllByOrderByNumberAsc().stream().map(CourseService::toDto).toList();
     }
 
-    /** Create a new subject/course along with its initial Course Outcomes. */
     @Transactional
     public CourseDetailDto createCourse(CreateCourseRequest req) {
         if (req.code() == null || req.code().isBlank()) {
@@ -98,16 +138,16 @@ public class CourseService {
                     o.setCourse(c);
                     o.setCoNumber(coNum++);
                     o.setDescription(desc.trim());
+                    o.setBloomLevels(formatBloomCsv(suggestionEngine.detectBloomLevels(desc.trim())));
                     o.setPlaceholder(false);
                     o = outcomes.save(o);
-                    savedOutcomes.add(new OutcomeDto(o.getId(), o.getCoNumber(), o.getDescription(), false));
+                    savedOutcomes.add(toOutcomeDto(o));
                 }
             }
         }
         return new CourseDetailDto(toDto(c), savedOutcomes);
     }
 
-    /** Delete an entire subject/course along with its COs, mappings, marks, and settings. */
     @Transactional
     public void deleteCourse(Long courseId) {
         Course c = requireCourse(courseId);
@@ -118,20 +158,32 @@ public class CourseService {
         courses.delete(c);
     }
 
-    /** Edit any CO text (both official and placeholder COs are editable). */
     @Transactional
-    public OutcomeDto replacePlaceholderText(Long outcomeId, String text) {
+    public OutcomeDto updateOutcome(Long outcomeId, UpdateOutcomeRequest req) {
         CourseOutcome o = outcomes.findById(outcomeId)
                 .orElseThrow(() -> ApiException.notFound("CO " + outcomeId + " not found"));
-        if (text == null || text.isBlank() || text.length() > 1000) {
-            throw ApiException.badRequest("CO text must be 1-1000 characters.");
+
+        if (req != null && req.description() != null) {
+            if (req.description().isBlank() || req.description().length() > 1000) {
+                throw ApiException.badRequest("CO text must be 1-1000 characters.");
+            }
+            o.setDescription(req.description().trim());
+            o.setPlaceholder(false);
         }
-        o.setDescription(text.trim());
-        o.setPlaceholder(false);
-        return new OutcomeDto(o.getId(), o.getCoNumber(), o.getDescription(), false);
+
+        if (req != null && req.bloomLevels() != null) {
+            String formatted = formatBloomCsv(req.bloomLevels());
+            if (formatted == null) {
+                throw ApiException.badRequest("Select at least one valid Bloom's level (1 to 6).");
+            }
+            o.setBloomLevels(formatted);
+        } else if (resolveBloomLevels(o).isEmpty()) {
+            o.setBloomLevels(formatBloomCsv(suggestionEngine.detectBloomLevels(o.getDescription())));
+        }
+
+        return toOutcomeDto(outcomes.save(o));
     }
 
-    /** Add a new CO to an existing subject. */
     @Transactional
     public OutcomeDto addOutcome(Long courseId, CreateOutcomeRequest req) {
         Course c = requireCourse(courseId);
@@ -145,12 +197,15 @@ public class CourseService {
         o.setCourse(c);
         o.setCoNumber(req.coNumber() != null && req.coNumber() > 0 ? req.coNumber() : nextNum);
         o.setDescription(req.description().trim());
+        List<Integer> blooms = (req.bloomLevels() != null && !req.bloomLevels().isEmpty())
+                ? req.bloomLevels()
+                : suggestionEngine.detectBloomLevels(o.getDescription());
+        o.setBloomLevels(formatBloomCsv(blooms));
         o.setPlaceholder(false);
         o = outcomes.save(o);
-        return new OutcomeDto(o.getId(), o.getCoNumber(), o.getDescription(), false);
+        return toOutcomeDto(o);
     }
 
-    /** Delete a CO along with its mappings, then renumber remaining COs sequentially. */
     @Transactional
     public void deleteOutcome(Long courseId, Long outcomeId) {
         CourseOutcome o = outcomes.findById(outcomeId)
@@ -161,7 +216,6 @@ public class CourseService {
         mappingRepo.deleteByOutcomeId(outcomeId);
         outcomes.delete(o);
 
-        // Renumber remaining COs sequentially (1, 2, 3...)
         List<CourseOutcome> remaining = outcomes.findByCourseIdOrderByCoNumberAsc(courseId);
         int num = 1;
         for (CourseOutcome rem : remaining) {
@@ -178,8 +232,6 @@ public class CourseService {
         if (semester <= 6) return "TY";
         return "BTech";
     }
-
-    // ---- per-course attainment settings ----
 
     @Transactional
     public CourseSettings settingsFor(Long courseId) {

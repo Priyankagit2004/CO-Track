@@ -16,6 +16,7 @@ export interface Outcome {
   id: number;
   coNumber: number;
   description: string;
+  bloomLevels: number[];
   placeholder: boolean;
 }
 
@@ -40,6 +41,12 @@ export interface CreateCourseRequest {
 export interface CreateOutcomeRequest {
   coNumber?: number;
   description: string;
+  bloomLevels?: number[];
+}
+
+export interface UpdateOutcomeRequest {
+  description?: string;
+  bloomLevels?: number[];
 }
 
 export interface Po {
@@ -65,6 +72,7 @@ export interface MappingRow {
   outcomeId: number;
   coNumber: number;
   description: string;
+  bloomLevels: number[];
   placeholder: boolean;
   cells: MappingCell[];
 }
@@ -83,6 +91,22 @@ export interface SuggestResult {
   removed: number;
   skippedApproved: number;
   skippedEdited: number;
+}
+
+export interface MappingActionRequest {
+  mappingId?: number | null;
+  outcomeId?: number;
+  po?: string;
+  strength?: number;
+  justification?: string;
+}
+
+export interface MappingUploadResult {
+  success: boolean;
+  importedCount: number;
+  updatedCount: number;
+  bloomUpdatedCount: number;
+  errors: string[];
 }
 
 export interface Settings {

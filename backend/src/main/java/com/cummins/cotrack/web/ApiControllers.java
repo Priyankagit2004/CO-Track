@@ -9,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +17,8 @@ import java.util.Map;
 public class ApiControllers {
     private static final MediaType XLSX =
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    private static final MediaType DOCX =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
     private final CourseService courses;
     private final MappingService mappings;
@@ -76,13 +77,13 @@ public class ApiControllers {
         return courses.addOutcome(id, req);
     }
 
-    /** Edit any CO wording (official or auto-drafted). */
+    /** Edit CO wording and/or multiple Bloom's levels. */
     @PutMapping("/outcomes/{id}")
-    public OutcomeDto editPlaceholder(@PathVariable Long id, @RequestBody Map<String, String> body,
-                                      @RequestHeader(value = "X-User", required = false) String user,
-                                      @RequestHeader(value = "X-User-Role", required = false) String role) {
+    public OutcomeDto updateOutcome(@PathVariable Long id, @RequestBody UpdateOutcomeRequest req,
+                                    @RequestHeader(value = "X-User", required = false) String user,
+                                    @RequestHeader(value = "X-User-Role", required = false) String role) {
         MappingService.actor(user, role);
-        return courses.replacePlaceholderText(id, body.get("description"));
+        return courses.updateOutcome(id, req);
     }
 
     @DeleteMapping("/courses/{courseId}/outcomes/{outcomeId}")
@@ -101,6 +102,18 @@ public class ApiControllers {
         return mappings.matrix(id);
     }
 
+    @GetMapping("/courses/{id}/mapping/template.xlsx")
+    public ResponseEntity<byte[]> mappingExcelTemplate(@PathVariable Long id) {
+        String code = courses.detail(id).course().code();
+        return file(mappings.buildExcelTemplate(id), XLSX, code + "_CO_PO_mapping_template.xlsx");
+    }
+
+    @GetMapping("/courses/{id}/mapping/template.docx")
+    public ResponseEntity<byte[]> mappingWordTemplate(@PathVariable Long id) {
+        String code = courses.detail(id).course().code();
+        return file(mappings.buildWordTemplate(id), DOCX, code + "_CO_PO_mapping_template.docx");
+    }
+
     @PostMapping("/courses/{id}/mappings/suggest")
     public SuggestResultDto suggest(@PathVariable Long id,
                                     @RequestHeader(value = "X-User", required = false) String user,
@@ -109,12 +122,36 @@ public class ApiControllers {
         return mappings.suggest(id);
     }
 
+    @PostMapping(value = "/courses/{id}/mappings/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public MappingUploadResultDto uploadMapping(@PathVariable Long id,
+                                                @RequestParam("file") MultipartFile file,
+                                                @RequestHeader(value = "X-User", required = false) String user,
+                                                @RequestHeader(value = "X-User-Role", required = false) String role) {
+        String actor = MappingService.actor(user, role);
+        return mappings.uploadMappingFile(id, file, actor);
+    }
+
     @PutMapping("/mappings")
     public MappingCellDto update(@RequestBody MappingUpdateRequest req,
                                  @RequestHeader(value = "X-User", required = false) String user,
                                  @RequestHeader(value = "X-User-Role", required = false) String role) {
         MappingService.actor(user, role);
         return mappings.update(req);
+    }
+
+    @PostMapping("/mappings/accept")
+    public MappingCellDto acceptSuggestion(@RequestBody MappingActionRequest req,
+                                           @RequestHeader(value = "X-User", required = false) String user,
+                                           @RequestHeader(value = "X-User-Role", required = false) String role) {
+        return mappings.acceptSuggestion(req, MappingService.actor(user, role));
+    }
+
+    @PostMapping("/mappings/decline")
+    public MappingCellDto declineSuggestion(@RequestBody MappingActionRequest req,
+                                            @RequestHeader(value = "X-User", required = false) String user,
+                                            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        MappingService.actor(user, role);
+        return mappings.declineSuggestion(req);
     }
 
     @PostMapping("/mappings/{id}/approve")

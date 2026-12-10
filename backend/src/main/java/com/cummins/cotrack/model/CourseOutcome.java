@@ -26,6 +26,10 @@ public class CourseOutcome {
     @Column(nullable = false, length = 1000)
     private String description;
 
+    /** Comma-separated Bloom's levels (1..6), e.g. "2,4". */
+    @Column(name = "bloom_levels", length = 32)
+    private String bloomLevels;
+
     /** true when the text was auto-drafted because the official CO text was not supplied. */
     @Column(nullable = false)
     private boolean placeholder;
