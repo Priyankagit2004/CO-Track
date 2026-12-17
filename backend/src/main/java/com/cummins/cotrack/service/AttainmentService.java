@@ -22,14 +22,16 @@ import java.util.*;
 @Service
 public class AttainmentService {
     private final CourseService courseService;
+    private final com.cummins.cotrack.web.AcademicYears years;
     private final CourseOutcomeRepository outcomes;
     private final ProgramOutcomeRepository posRepo;
     private final MappingRepository mappings;
     private final MarkEntryRepository marks;
 
     public AttainmentService(CourseService courseService, CourseOutcomeRepository outcomes,
-                             ProgramOutcomeRepository posRepo, MappingRepository mappings, MarkEntryRepository marks) {
+                             ProgramOutcomeRepository posRepo, MappingRepository mappings, MarkEntryRepository marks, com.cummins.cotrack.web.AcademicYears years) {
         this.courseService = courseService;
+        this.years=years;
         this.outcomes = outcomes;
         this.posRepo = posRepo;
         this.mappings = mappings;
@@ -37,7 +39,7 @@ public class AttainmentService {
     }
 
     @Transactional
-    public AttainmentDto compute(Long courseId) {
+    public AttainmentDto compute(Long courseId,String division) {
         Course course = courseService.requireCourse(courseId);
         CourseSettings st = courseService.settingsFor(courseId);
         List<CourseOutcome> cos = outcomes.findByCourseIdOrderByCoNumberAsc(courseId);
@@ -46,6 +48,7 @@ public class AttainmentService {
         // assessment -> co -> entries
         Map<String, Map<Integer, List<MarkEntry>>> grouped = new HashMap<>();
         for (MarkEntry m : all) {
+            if(division!=null&&!division.equals(m.getDivision()))continue;
             grouped.computeIfAbsent(m.getAssessment(), k -> new HashMap<>())
                     .computeIfAbsent(m.getCoNumber(), k -> new ArrayList<>()).add(m);
         }
@@ -109,7 +112,7 @@ public class AttainmentService {
         }
 
         return new AttainmentDto(
-                CourseService.toDto(course),
+                CourseService.withDisplayCode(CourseService.toDto(course),years.displayCode(courseId)),
                 new SettingsDto(st.getPassPercent(), st.getLevel1Upper(), st.getLevel2Upper()),
                 assessments, coRows, poRows, unapproved, approved
         );

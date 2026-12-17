@@ -1,0 +1,62 @@
+name: cotrack-expanded
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: cotrack_v2
+      MYSQL_USER: cotrack
+      MYSQL_PASSWORD: ${COTRACK_DB_PASSWORD:?Set COTRACK_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1
+          --user="$${MYSQL_USER}" --database="$${MYSQL_DATABASE}" --execute="SELECT 1" >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    networks: [data]
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: cotrack
+      DB_PASSWORD: ${COTRACK_DB_PASSWORD:?Set COTRACK_DB_PASSWORD in .env}
+      COTRACK_ADMIN_EMAIL: ${COTRACK_ADMIN_EMAIL:-admin@example.invalid}
+      COTRACK_ADMIN_PASSWORD: ${COTRACK_ADMIN_PASSWORD:?Set COTRACK_ADMIN_PASSWORD in .env}
+      COTRACK_SECURE_COOKIE: ${COTRACK_SECURE_COOKIE:-false}
+      CORS_ORIGINS: ${COTRACK_ORIGIN:-http://localhost:8088}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+    networks: [web, data]
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${COTRACK_PORT:-8088}:80"
+    networks: [web]
+
+volumes:
+  mysql_data:
+
+networks:
+  web:
+  data:
+    internal: true

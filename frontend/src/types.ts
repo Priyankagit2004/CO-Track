@@ -4,6 +4,9 @@ export interface Course {
   name: string;
   courseType: string;
   year: string;
+  academicYear?: string;
+  department?: string;
+  archived?: boolean;
   semester: number;
   credits: number;
   iseMarks: number;
@@ -58,6 +61,7 @@ export interface Po {
 
 export interface MappingCell {
   mappingId: number | null;
+  version: number | null;
   po: string;
   strength: number;
   confidence: number | null;
@@ -95,6 +99,7 @@ export interface SuggestResult {
 
 export interface MappingActionRequest {
   mappingId?: number | null;
+  version?: number | null;
   outcomeId?: number;
   po?: string;
   strength?: number;
@@ -167,9 +172,28 @@ export interface Attainment {
   approvedMappings: number;
 }
 
-export type Role = "FACULTY" | "COORDINATOR" | "HOD";
+export const ROLES = ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "HOD", "CHAIRPERSON", "SUBJECT_COORDINATOR"] as const;
+export type Role = (typeof ROLES)[number];
+export const ROLE_NAMES: Record<Role, string> = {
+  SUPER_ADMIN: "Super Admin",
+  DEPARTMENT_ADMIN: "Department Admin",
+  HOD: "HOD",
+  CHAIRPERSON: "Chairperson",
+  SUBJECT_COORDINATOR: "Subject Coordinator",
+};
+export const isManager = (role: Role) => role === "SUPER_ADMIN" || role === "DEPARTMENT_ADMIN";
+export interface Profile {
+  email: string;
+  name: string;
+  active: boolean;
+  role: Role;
+  roles: Role[];
+  department: string;
+}
 
 export interface User {
   name: string;
   role: Role;
+  canEdit: boolean;
+  canApprove: boolean;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, errorMessage } from "../api";
 import type { Attainment, MappingMatrix, Settings } from "../types";
@@ -7,33 +7,42 @@ import { detectBloom } from "../utils/bloom";
 
 const f2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2));
 
-export default function AttainmentView({ course, notify }: ViewProps) {
+export default function AttainmentView({ course, notify, user, divisions, allowCombined }: ViewProps) {
+  const [chosenDivision, setDivision] = useState("");
+  const division=divisions.includes(chosenDivision)?chosenDivision:allowCombined?"":divisions[0]??"";
   const [data, setData] = useState<Attainment | null>(null);
   const [matrix, setMatrix] = useState<MappingMatrix | null>(null);
   const [form, setForm] = useState<{ pass: string; l1: string; l2: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [problem,setProblem]=useState("");
+  const requestId=useRef(0);
 
   const load = useCallback(async () => {
-    if (!course) {
+    if (!course || (!allowCombined && !division)) {
       setData(null);
       setMatrix(null);
       return;
     }
+    const id=++requestId.current;
     try {
-      const [d, m] = await Promise.all([api.attainment(course.id), api.matrix(course.id)]);
+      const [d, m] = await Promise.all([api.attainment(course.id, division || undefined), api.matrix(course.id)]);
+      if(id!==requestId.current)return;
+      setProblem("");
       setData(d);
       setMatrix(m);
       setForm({ pass: String(d.settings.passPercent), l1: String(d.settings.level1Upper), l2: String(d.settings.level2Upper) });
     } catch (e) {
-      notify(await errorMessage(e), "error");
+      if(id===requestId.current)setProblem(await errorMessage(e));
     }
-  }, [course, notify]);
+  }, [course, division, allowCombined]);
 
   useEffect(() => {
     setData(null);
     setMatrix(null);
     setForm(null);
+    setProblem("");
     load();
+    return ()=>{requestId.current++;};
   }, [load]);
 
   if (!course) return <div className="card p-6 text-sm text-muted">Select a course in the top bar to see its attainment.</div>;
@@ -58,7 +67,7 @@ export default function AttainmentView({ course, notify }: ViewProps) {
 
   const exportFile = async (kind: "pdf" | "xlsx") => {
     try {
-      await (kind === "pdf" ? api.downloadPdf(course.id) : api.downloadXlsx(course.id));
+      await (kind === "pdf" ? api.downloadPdf(course.id, division || undefined) : api.downloadXlsx(course.id, division || undefined));
     } catch (e) {
       notify(await errorMessage(e), "error");
     }
@@ -84,13 +93,33 @@ export default function AttainmentView({ course, notify }: ViewProps) {
           <h1 className="text-xl font-semibold text-navy">CO &amp; PO Attainment</h1>
           <p className="text-sm text-muted">{course.code} — {course.name}</p>
         </div>
-        <div className="flex gap-2">
-          <button className="btn-outline" onClick={() => exportFile("pdf")}>Download PDF report</button>
-          <button className="btn-outline" onClick={() => exportFile("xlsx")}>Download Excel report</button>
+        <div className="flex flex-wrap items-end gap-2">
+          {(divisions.length > 0 || allowCombined) && (
+            <label className="text-xs text-muted">
+              Attainment scope
+              <select
+                className="input mt-1 block"
+                value={division}
+                disabled={!divisions.length && !allowCombined}
+                onChange={(e) => setDivision(e.target.value)}
+              >
+                {allowCombined && <option value="">Combined subject (all divisions)</option>}
+                {!allowCombined && !divisions.length && <option value="">No authorized divisions</option>}
+                {divisions.map((d) => (
+                  <option key={d} value={d}>
+                    Division {d}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button className="btn-outline" disabled={!data} onClick={() => exportFile("pdf")}>Download PDF report</button>
+          <button className="btn-outline" disabled={!data} onClick={() => exportFile("xlsx")}>Download Excel report</button>
         </div>
       </div>
 
       {/* thresholds */}
+      {problem && <div className="card p-4 text-warn" role="status">{problem}</div>}
       {form && (
         <section className="card p-4">
           <div className="mb-3 text-sm font-semibold text-navy">Attainment thresholds (this course)</div>
@@ -104,6 +133,7 @@ export default function AttainmentView({ course, notify }: ViewProps) {
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
                 <input
                   type="number"
+                  disabled={!user.canEdit}
                   min={0}
                   max={100}
                   step="0.5"
@@ -114,7 +144,7 @@ export default function AttainmentView({ course, notify }: ViewProps) {
                 <span className="mt-1 block text-[11px] text-muted">{hint}</span>
               </label>
             ))}
-            <button className="btn-primary" disabled={busy} onClick={save}>Save &amp; recalculate</button>
+            {user.canEdit && <button className="btn-primary" disabled={busy} onClick={save}>Save &amp; recalculate</button>}
           </div>
           <p className="mt-3 text-xs text-muted">
             P = % of <b>all</b> students (absentees included) who reached the pass %. Final CO level = simple average of the CO&apos;s level over all uploaded assessments.

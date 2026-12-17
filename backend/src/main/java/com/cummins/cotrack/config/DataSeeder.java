@@ -21,6 +21,7 @@ import java.util.Map;
  * curriculum from classpath:curriculum.json, and Final Year (BTech Sem 7 & 8) ENTC courses.
  */
 @Component
+@org.springframework.core.annotation.Order(0)
 public class DataSeeder implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 

@@ -18,6 +18,11 @@ public class CoPoMapping {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Used both by JPA and by editors submitting a previously loaded cell. */
+    @Version
+    @Column(name = "row_version", nullable = false, columnDefinition = "bigint default 0")
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "outcome_id")
     private CourseOutcome outcome;
@@ -44,7 +49,7 @@ public class CoPoMapping {
     @Column(name = "user_edited", nullable = false)
     private boolean userEdited;
 
-    @Column(name = "approved_by", length = 120)
+    @Column(name = "approved_by", length = 190)
     private String approvedBy;
 
     @Column(name = "approved_at")

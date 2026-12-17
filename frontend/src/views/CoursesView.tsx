@@ -7,6 +7,8 @@ interface Props extends ViewProps {
   courses: Course[];
   onSelect: (id: number) => void;
   onCoursesChanged?: () => void;
+  academicYear: string;
+  department: string;
 }
 
 const BLOOM_LEVELS = [
@@ -18,7 +20,9 @@ const BLOOM_LEVELS = [
   { level: 6, short: "L6", label: "Create" },
 ];
 
-export default function CoursesView({ courses, course, onSelect, onCoursesChanged, user, notify }: Props) {
+export default function CoursesView({ courses, course, onSelect, onCoursesChanged, academicYear, department, user, notify }: Props) {
+  const canManageCourses = user.role === "DEPARTMENT_ADMIN" || user.role === "SUPER_ADMIN";
+  const canEditCos = user.canEdit && user.role !== "HOD";
   const [detail, setDetail] = useState<CourseDetail | null>(null);
   const [localCourses, setLocalCourses] = useState<Course[]>(courses);
   const [filter, setFilter] = useState("");
@@ -47,12 +51,25 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
     setLocalCourses(courses);
   }, [courses]);
 
+  useEffect(() => {
+    if (!canManageCourses) {
+      setShowAddSubject(false);
+      setConfirmDeleteCourse(false);
+    }
+  }, [canManageCourses]);
+
+  useEffect(() => {
+    if (!canEditCos) {
+      setAddingCo(false);
+      setEditing(null);
+      setConfirmDeleteCoId(null);
+    }
+  }, [canEditCos]);
+
   const refreshCourseList = async () => {
     try {
-      const updated = await api.courses();
-      setLocalCourses(updated);
       onCoursesChanged?.();
-      return updated;
+      return localCourses.filter(c=>c.id!==detail?.course.id);
     } catch {
       return localCourses;
     }
@@ -82,7 +99,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
     localCourses
       .filter((c) => !f || c.code.toLowerCase().includes(f) || c.name.toLowerCase().includes(f))
       .forEach((c) => {
-        const k = `${c.year} — Semester ${c.semester}`;
+        const k = [c.year,`Semester ${c.semester}`].filter(Boolean).join(" · ");
         m.set(k, [...(m.get(k) ?? []), c]);
       });
     return [...m.entries()];
@@ -143,7 +160,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
   };
 
   const handleDeleteSubject = async () => {
-    if (!detail) return;
+    if (!detail || !canManageCourses) return;
     const deletedCode = detail.course.code;
     try {
       await api.deleteCourse(detail.course.id);
@@ -169,6 +186,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
 
   const handleCreateSubject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManageCourses) return;
     if (!subCode.trim() || !subName.trim()) {
       notify("Course code and name are required.", "error");
       return;
@@ -186,7 +204,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
         eseMarks: Number(subEse) || 0,
         prOrMarks: Number(subPrOr) || 0,
         outcomes: subCos.map((c) => c.trim()).filter(Boolean),
-      });
+      }, academicYear || undefined, department || undefined);
       notify(`Subject ${created.course.code} created.`, "success");
       setShowAddSubject(false);
       setSubCode("");
@@ -210,21 +228,22 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
         <div>
           <h1 className="text-xl font-semibold text-navy">Courses &amp; Official COs</h1>
           <p className="text-sm text-muted">
-            {localCourses.length} courses · 2023 pattern (2024–25). Select a course to view, edit, or manage its Course Outcomes.
+            {localCourses.length} courses · 2023 curriculum pattern. Select a course to view, edit, or manage its Course Outcomes.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => setShowAddSubject((v) => !v)}
-          disabled={!user.name.trim()}
-          title={user.name.trim() ? "Add a new subject and its COs" : "Enter your name in the top bar first"}
-        >
-          {showAddSubject ? "Close Form" : "+ Add Subject"}
-        </button>
+        {canManageCourses && (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setShowAddSubject((v) => !v)}
+            title="Add a new subject and its COs"
+          >
+            {showAddSubject ? "Close Form" : "+ Add Subject"}
+          </button>
+        )}
       </div>
 
-      {showAddSubject && (
+      {canManageCourses && showAddSubject && (
         <form onSubmit={handleCreateSubject} className="card space-y-4 p-4">
           <div className="flex items-center justify-between border-b border-line pb-2">
             <h2 className="text-base font-semibold text-navy">Add New Subject</h2>
@@ -333,7 +352,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
             <button type="button" className="btn-outline" onClick={() => setShowAddSubject(false)}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary" disabled={savingSubject || !user.name.trim()}>
+            <button type="submit" className="btn-primary" disabled={savingSubject}>
               {savingSubject ? "Creating..." : "Create Subject"}
             </button>
           </div>
@@ -384,13 +403,13 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                     </h2>
                   </div>
 
-                  {!confirmDeleteCourse ? (
+                  {canManageCourses && (!confirmDeleteCourse ? (
                     <button
                       type="button"
                       className="btn-outline text-xs text-red-600 hover:bg-red-50"
                       onClick={() => setConfirmDeleteCourse(true)}
-                      disabled={!user.name.trim()}
-                      title={user.name.trim() ? "Delete this subject" : "Enter your name in the top bar first"}
+                      disabled={course?.archived}
+                      title="Delete this subject"
                     >
                       Delete Subject
                     </button>
@@ -411,7 +430,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                         Cancel
                       </button>
                     </div>
-                  )}
+                  ))}
                 </div>
 
                 <div className="mt-3 grid grid-cols-5 gap-3 text-center">
@@ -441,22 +460,22 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted">
                     Course Outcomes ({detail.outcomes.length})
                   </span>
-                  <button
-                    type="button"
-                    className="btn-outline text-xs"
-                    onClick={() => {
-                      setAddingCo((v) => !v);
-                      setNewCoText("");
-                      setNewCoBlooms([]);
-                    }}
-                    disabled={!user.name.trim()}
-                    title={user.name.trim() ? "" : "Enter your name in the top bar first"}
-                  >
-                    {addingCo ? "Cancel" : "+ Add CO"}
-                  </button>
+                  {canEditCos && (
+                    <button
+                      type="button"
+                      className="btn-outline text-xs"
+                      onClick={() => {
+                        setAddingCo((v) => !v);
+                        setNewCoText("");
+                        setNewCoBlooms([]);
+                      }}
+                    >
+                      {addingCo ? "Cancel" : "+ Add CO"}
+                    </button>
+                  )}
                 </div>
 
-                {addingCo && (
+                {canEditCos && addingCo && (
                   <div className="space-y-2 border-b border-line bg-page p-3">
                     <div className="text-xs font-semibold text-navy">
                       New CO{detail.outcomes.length + 1} Description
@@ -493,7 +512,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                         type="button"
                         className="btn-primary"
                         onClick={handleAddCo}
-                        disabled={!user.name.trim() || !newCoText.trim()}
+                        disabled={!newCoText.trim()}
                       >
                         Save CO
                       </button>
@@ -509,7 +528,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                     <tr>
                       <th className="th w-40">CO &amp; Bloom&apos;s</th>
                       <th className="th">Course Outcome</th>
-                      <th className="th w-44 text-right">Actions</th>
+                      {canEditCos && <th className="th w-44 text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -534,7 +553,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                             </div>
                           </td>
                           <td className="td">
-                            {editing?.id === o.id ? (
+                            {canEditCos && editing?.id === o.id ? (
                               <div className="space-y-2">
                                 <textarea
                                   className="input w-full"
@@ -568,7 +587,7 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                                   })}
                                 </div>
                                 <div className="flex gap-2">
-                                  <button type="button" className="btn-primary" onClick={saveOfficialText} disabled={!user.name.trim()}>
+                                  <button type="button" className="btn-primary" onClick={saveOfficialText}>
                                     Save
                                   </button>
                                   <button type="button" className="btn-outline" onClick={() => setEditing(null)}>Cancel</button>
@@ -585,64 +604,64 @@ export default function CoursesView({ courses, course, onSelect, onCoursesChange
                               </span>
                             )}
                           </td>
-                          <td className="td text-right align-top">
-                            {editing?.id !== o.id && (
-                              <div className="inline-flex gap-1.5">
-                                {confirmDeleteCoId === o.id ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
-                                      onClick={() => handleDeleteCo(o.id, o.coNumber)}
-                                    >
-                                      Confirm
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn-outline text-xs"
-                                      onClick={() => setConfirmDeleteCoId(null)}
-                                    >
-                                      Cancel
-                                    </button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="btn-outline"
-                                      onClick={() =>
-                                        setEditing({
-                                          id: o.id,
-                                          text: o.description,
-                                          bloomLevels: [...levels],
-                                        })
-                                      }
-                                      disabled={!user.name.trim()}
-                                      title={user.name.trim() ? "Edit CO wording & Bloom's levels" : "Enter your name in the top bar first"}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn-outline text-red-600 hover:bg-red-50"
-                                      onClick={() => setConfirmDeleteCoId(o.id)}
-                                      disabled={!user.name.trim()}
-                                      title={user.name.trim() ? "Delete this CO" : "Enter your name in the top bar first"}
-                                    >
-                                      Delete
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </td>
+                          {canEditCos && (
+                            <td className="td text-right align-top">
+                              {editing?.id !== o.id && (
+                                <div className="inline-flex gap-1.5">
+                                  {confirmDeleteCoId === o.id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                                        onClick={() => handleDeleteCo(o.id, o.coNumber)}
+                                      >
+                                        Confirm
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-outline text-xs"
+                                        onClick={() => setConfirmDeleteCoId(null)}
+                                      >
+                                        Cancel
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="btn-outline"
+                                        onClick={() =>
+                                          setEditing({
+                                            id: o.id,
+                                            text: o.description,
+                                            bloomLevels: [...levels],
+                                          })
+                                        }
+                                        title="Edit CO wording & Bloom's levels"
+                                      >
+                                        Edit
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-outline text-red-600 hover:bg-red-50"
+                                        onClick={() => setConfirmDeleteCoId(o.id)}
+                                        title="Delete this CO"
+                                      >
+                                        Delete
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
                     {detail.outcomes.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="td text-center text-sm text-muted">
-                          No Course Outcomes defined yet. Click &ldquo;+ Add CO&rdquo; above to add one.
+                        <td colSpan={canEditCos ? 3 : 2} className="td text-center text-sm text-muted">
+                          No Course Outcomes defined yet{canEditCos ? <>; click &ldquo;+ Add CO&rdquo; above to add one</> : ""}.
                         </td>
                       </tr>
                     )}

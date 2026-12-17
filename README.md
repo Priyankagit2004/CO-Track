@@ -1,86 +1,92 @@
 # CO-Track
+College course-outcome management, CO–PO and CO–PSO mapping, division-level marks, and attainment. This version builds on the previous CO-Track ZIP instead of replacing the academic modules or changing the CO/PO attainment calculations.
 
-AI-assisted **CO → PO1–PO11** mapping, approval, Excel marks upload, and attainment calculation system for the **Department of Electronics and Telecommunication Engineering, MKSSS's Cummins College of Engineering for Women, Pune**.
+## Run on Windows without MySQL
 
-    co-track/
-    ├── backend/    Spring Boot · Java 21 · JPA · MySQL / H2 · Apache POI · OpenPDF   (port 8080)
-    └── frontend/   React 18 · TypeScript · Vite · Tailwind · Recharts · Axios            (port 5173)
+You need **JDK 21**, **Maven 3.9+**, and **Node.js 22.12+** (or Node 24). Extract the ZIP. Open the project folder (the one with `backend` and `frontend`), click File Explorer's address bar, type `cmd`, and press Enter.
 
-## Prerequisites
+**Command Prompt 1: backend**
 
-| Tool | Version |
-| :--- | :--- |
-| **JDK** | 21 |
-| **Maven** | 3.9+ |
-| **Node.js** | 18+ (22 tested) |
-| **MySQL** | 8.x (optional — see "No MySQL?" below) |
+```cmd
+cd backend
+set "COTRACK_ADMIN_EMAIL=admin@example.invalid"
+set "COTRACK_ADMIN_PASSWORD=ReplaceThisWithYourOwnStrongPassword"
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
+```
 
-## Run It Locally
+Replace the example password with your own, 12–128 characters. Keep the window open once you see `Started CoTrackApplication`. The first Super Admin is created on an empty database only. Changing the environment variables later does not reset that account. H2 stores local records under `backend/data/`. Leave your existing database backed up and use fake student records for your demo.
 
-### 1. Database (MySQL)
-The application creates the `cotrack` database and tables automatically (`createDatabaseIfNotExist=true`, `ddl-auto=update`). It only requires a MySQL user with privileges to create databases. Defaults are `root` / `root` on `localhost:3306`:
+**Command Prompt 2: frontend**
 
-    # Override if yours differ
-    export DB_USER=root
-    export DB_PASSWORD=your_password
-    # Optional: DB_HOST, DB_PORT
+Open another Command Prompt from the **project folder**, then run:
 
-### 2. Backend
+```cmd
+cd frontend
+npm ci
+npm run dev
+```
 
-    cd backend
-    mvn spring-boot:run
+Open <http://localhost:5173> (use `localhost`, not `127.0.0.1`) and sign in with the email and password you set. If you see “not recognized,” run `java -version`, `mvn -version`, and `node -v` to check that the tools are installed and available on PATH. Do not use node/npm from inside the backend folder.
 
-On first start, it seeds `PO1`–`PO11`, 50 courses, and their Course Outcomes (log line: `Seeded 50 courses and 212 course outcomes`). Verify at: `http://localhost:8080/api/courses`
+### Optional demo logins
 
-### 3. Frontend
+Use a **fresh, separate H2 database**. In the backend window, before starting:
 
-    cd frontend
-    npm install
-    npm run dev
+```cmd
+set "COTRACK_DEMO_PASSWORD=ReplaceThisWithADifferentDemoPassword"
+mvn spring-boot:run -Dspring-boot.run.profiles=h2,demo "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:./data/cotrack-demo;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE"
+```
 
-Open `http://localhost:5173`. If the backend is not running on `localhost:8080`, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL`.
+The Windows **PowerShell** equivalent of the Maven option must be quoted as one argument due to semicolons. Do not enable the `demo` profile on a college database. Use the chosen demo password for these fake accounts:
 
-### No MySQL? Use the Built-in File Database
+| Role | Email |
+| --- | --- |
+| Super Admin | The email/password you set with `COTRACK_ADMIN_EMAIL` and `COTRACK_ADMIN_PASSWORD` |
+| Department Admin | `department.admin@example.invalid` |
+| HOD | `hod@example.invalid` |
+| Chairperson | `chair@example.invalid` |
+| Subject Coordinator | `coordinator@example.invalid` |
+| Teacher A | `teacher.a@example.invalid` |
+| Teacher B | `teacher.b@example.invalid` |
+| Teacher P | `teacher.p@example.invalid` |
 
-    cd backend
-    mvn spring-boot:run -Dspring-boot.run.profiles=h2
+The H2-only initializer assigns three demo teachers to one eligible ENTC subject in Divisions A, B and P. The coordinator and chairperson are assigned independently of division leads. Demo roles are not reapplied after later changes to their accounts.
 
-Data is stored in `backend/data/`. All features work identically.
+## Load the 2025–2026 faculty assignments
 
-## Production Build
+See [Faculty import](faculty-import/README.md) for the reviewed semester 1 roster, preview and login setup. It does not assign unverified divisions or send email.
 
-    cd backend  && mvn clean package          # -> target/cotrack-1.0.0.jar  (java -jar ...)
-    cd frontend && npm run build              # -> dist/  (serve with any static server)
+## Updating from the previous ZIP
 
-Set `CORS_ORIGINS=https://your-frontend-host` when the frontend is not served from `http://localhost:5173`.
+Stop the old backend and frontend before updating. To keep a local H2 database, first back up the old `backend/data/` folder, then copy it into the updated `backend` folder. Do not run two backends against the same H2 file at the same time. If you use MySQL, back up the database and keep the same database settings.
 
-## How to Use
+The dropdown shows older existing ENTC courses as **2025–2026** without changing their stored record IDs. The **2026–2027** starter year is created only if it is missing; it reuses course names and outcomes but doesn't copy marks, mappings, or assignments. Any existing year keeps its own records.
 
-1. **Top bar:** Select a course, enter your name, and choose your role (`Faculty` / `Coordinator` / `HOD` — required to edit or approve).
-2. **AI CO–PO Mapping & Approval:** Click **Run AI suggestions** → adjust correlation strength (`0–3`) or justification → click **Approve** or **Approve all**.
-3. **Excel Marks Upload:** Choose `ISE` / `ESE` / `PR_OR` / `T1` / `T2` → download the template → fill marks → upload.
-4. **CO & PO Attainment:** Review per-CO attainment levels, the achieved CO–PO matrix, the `PO1`–`PO11` table and chart, customize thresholds per course, and export PDF or Excel reports.
+## What each role can do
 
-## Rules Implemented
+- **Super Admin:** grants and transfers administrative roles, creates department-scoped accounts, and views audit records across departments. The last active Super Admin cannot simply be disabled or stripped of the role.
+- **Department Admin:** manages their department's faculty accounts, subject roles, division assignments, academic years, and assessment requirements. The admin workspace does not give permission to edit mappings or upload marks.
+- **HOD:** views their department's assignments, CO–PO/CO–PSO maps, pending and completed uploads, division and combined attainment, and reports. The HOD workspace is read-only even if that same user has a separate teaching role.
+- **Chairperson:** read-only oversight for assigned subjects. An administrator can explicitly grant subject-level approval.
+- **Subject Coordinator:** manages common outcomes and mappings, approves links, reviews submissions, and finalizes or reopens them. A coordinator can upload marks only when explicitly granted access to a division.
+- **Teacher:** sees assigned subjects and divisions, uploads/replaces marks for those divisions, and sees their division's attainment. Shared mapping edits require an explicit assignment permission.
 
-- **Program Outcomes:** Strictly `PO1`–`PO11` (no `PO12` and no PSOs).
-- **Approval Workflow:** Stored in the database (`status = APPROVED`, `approved_by`, `approved_at`). Re-running AI suggestions never overwrites approved or user-edited rows. Editing an already-approved row prompts for confirmation and resets its status to pending until re-approved.
-- **PO Attainment:** Computed exclusively from `APPROVED` mappings with strength `> 0`.
-- **Excel Marks Upload:** Row 1 holds `MAX_MARKS` per CO; Row 2 holds `Roll No | Student Name | CO1 | CO2 …`. Entering `AB`, `Absent`, or leaving a cell blank records `absent = true` with `marks_obtained = 0` while keeping the student in the total denominator. Leaving `MAX_MARKS` blank marks that CO as not assessed in that component. Re-uploading for the same course and component replaces the previous upload; any validation error rejects the entire file atomically.
-- **CO Attainment Level per Assessment:**
-  - $P$ = percentage of **all** students (absentees included) scoring $\ge \text{passPercent}\%$ (default `50%`) of the CO's maximum marks.
-  - **Level 3:** $P > \text{level2Upper}$ (default `> 60%`)
-  - **Level 1:** $P \ge \text{level1Upper}$ (editable per course, e.g., `40%` or `60%`)
-  - **Level 2:** $50\% \le P \le \text{level2Upper}$ (`50–60%` band)
-  - All three thresholds (`passPercent`, `level1Upper`, `level2Upper`) are editable per course in the UI.
-  - **Final CO Level:** Simple average across the assessments that evaluated that CO (stored and returned under the numeric field `level`).
-- **CO–PO Contribution & PO Attainment:**
-  - $\text{CO–PO Contribution} = (\text{Approved Strength} \times \text{Final CO Level}) \div 3$
-  - $\text{PO Attainment} = \text{simple average of all approved CO–PO contributions mapped to that PO}$.
+If a user has several roles, sign in once and switch between authorized workspaces. Account revocation, role changes, and administrator password resets invalidate existing sessions when the next request is made. An active Department Admin can reset eligible users' passwords. No mail credentials or email/OTP recovery are needed.
 
-## Important Notes
+## Daily workflow
 
-1. **CO Text Editing:** Semester 5 and 6 Course Outcomes were initialized with auto-drafted placeholder descriptions (marked with an amber `placeholder` badge) because only CO counts were provided in the curriculum specification. Both official (Semester 3/4) and placeholder (Semester 5/6) CO descriptions can be edited directly in **Courses & Official COs**, or bulk-loaded from `backend/src/main/resources/curriculum.json` on a fresh database.
-2. **CO Count:** The curriculum specification lists 212 total Course Outcomes across the 50 courses (`Sem 3 = 36`, `Sem 4 = 37`, `Sem 5 = 70`, `Sem 6 = 69`). Additional COs can be added via the UI or `curriculum.json`.
-3. **Rule-Based Suggestion Engine:** `SuggestionEngine.java` uses deterministic keyword and Bloom's taxonomy action-verb matching to score each PO. It requires no external API key and works completely offline as a faculty review draft.
-4. **Authentication:** There is no login system; name and role are passed via request headers (`X-User`, `X-User-Role`) and recorded as the approver. Add Spring Security or institutional SSO before deploying outside a trusted network.
+1. Choose a numbered academic year in the toolbar. Admins can use **+ Add academic year** next to it to create another year with the desired semesters. To reuse curriculum, pick a source year. The new offerings have separate IDs; the course catalog and course outcomes are carried forward. Prior marks, mappings and assignments do not follow a new offering.
+2. In **Workspace → Faculty**, create or update accounts, grant roles, and choose a subject. Create the needed divisions and select a lead for each. The same teacher can cover more than one division. In **Subject oversight roles**, use **Add coordinator** for each person and **Save oversight roles** once. Choose one chairperson and optionally limit each appointment to named divisions. Use **Can edit and approve mappings** to grant mapping changes to individual coordinators. The **Division upload owners** area is collapsed by default; use it when you need to assign upload rights. Use effective dates when an assignment should start or end later.
+3. Set required assessments. Use **Marks Upload** to download the Excel template; upload `.xlsx` or export the Marks sheet to UTF-8 CSV with the same headings. The backend checks your selected division. Uploading again can only replace that division's marks for that assessment.
+4. Teachers submit uploaded marks. Coordinators move them to review, then finalize. A submitted or finalized upload is locked from replacement until the coordinator reopens it with a reason. HOD sees status and uploader in the department tracker without edit controls.
+5. The sidebar no longer shows CO–PO or CO–PSO. Authorized academic workspaces can still open these tools from **Courses & Official COs → Subject mapping tools** after selecting a subject. No official PSO definitions are included in the source archive. A coordinator can finalize approved mappings and reopen them with a reason. Stale mapping edits show a conflict instead of silently replacing a newer edit.
+6. Open attainment for a specific division or, when authorized, combined attainment. Report downloads use the same division scope. Existing PO1–PO11 calculation rules remain in place; CO–PSO links are tracked separately and do not alter those formulas.
+7. For personnel turnover, grant/revoke or transfer roles and update assignments in Workspace. Marks stay attached to the original division, not the account. Use the audit log and assignment history for previous changes. Archive finished academic years to retain read access but block edits.
+
+## Docker / centralized database
+
+See [Docker and MySQL setup](DEPLOYMENT.md) for Compose, the environment variables, Nginx, TLS, and a private database. The H2 demo is not a production deployment. Test migrations on a backup and check institution authorization and data handling requirements before putting any real records on a server.
+
+## Checks
+
+From `backend`: `mvn test` runs the H2/API, optimistic locking, audit, year and mapping tests. From `frontend`: `npm ci` then `npm run build` verifies the locked package set and production assets. See [changes and verification](UPDATE-NOTES.md).

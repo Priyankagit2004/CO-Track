@@ -16,6 +16,9 @@ import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -73,13 +76,11 @@ public class MappingService {
             for (ProgramOutcome po : pos) {
                 CoPoMapping m = byKey.get(co.getId() + ":" + po.getCode());
                 if (m == null) {
-                    cells.add(new MappingCellDto(null, po.getCode(), 0, null, null, null, null, null, false));
+                    cells.add(emptyCell(po.getCode()));
                 } else {
                     if (m.getStatus() == MappingStatus.APPROVED) approved++;
                     else pending++;
-                    cells.add(new MappingCellDto(m.getId(), po.getCode(), m.getStrength(), m.getConfidence(),
-                            m.getJustification(), m.getStatus().name(), m.getApprovedBy(), m.getApprovedAt(),
-                            m.isUserEdited()));
+                    cells.add(cell(m));
                 }
             }
             rows.add(new MappingRowDto(co.getId(), co.getCoNumber(), co.getDescription(),
@@ -138,6 +139,7 @@ public class MappingService {
                 }
             }
         }
+        flushMappings();
         return new SuggestResultDto(created, updated, removed, skippedApproved, skippedEdited);
     }
 
@@ -151,6 +153,7 @@ public class MappingService {
                 .orElseThrow(() -> ApiException.badRequest("Unknown program outcome " + req.po() + " (valid: PO1-PO11)."));
 
         CoPoMapping m = mappings.findByOutcomeIdAndPoId(co.getId(), po.getId()).orElse(null);
+        requireRevision(m, req.mappingId(), req.version());
         int strength = req.strength() != null ? req.strength() : (m != null ? m.getStrength() : 0);
         if (strength < 0 || strength > 3) throw ApiException.badRequest("Strength must be 0, 1, 2 or 3.");
         String just = req.justification() != null ? req.justification().trim()
@@ -159,7 +162,7 @@ public class MappingService {
 
         if (m == null) {
             if (strength == 0)
-                return new MappingCellDto(null, po.getCode(), 0, null, null, null, null, null, false);
+                return emptyCell(po.getCode());
             m = new CoPoMapping();
             m.setOutcome(co);
             m.setPo(po);
@@ -173,57 +176,56 @@ public class MappingService {
         m.setApprovedBy(null);
         m.setApprovedAt(null);
         m.setUpdatedAt(LocalDateTime.now());
-        return cell(mappings.save(m));
-    }
-
-    @Transactional
-    public MappingCellDto acceptSuggestion(MappingActionRequest req, String approver) {
-        CoPoMapping m = resolveMapping(req);
-        if (req != null && req.strength() != null) {
-            if (req.strength() < 0 || req.strength() > 3)
-                throw ApiException.badRequest("Strength must be 0, 1, 2 or 3.");
-            m.setStrength(req.strength());
-        }
-        if (req != null && req.justification() != null) {
-            m.setJustification(req.justification().trim());
-        }
-        if (m.getStrength() <= 0) {
-            m.setStrength(1);
-        }
-        m.setStatus(MappingStatus.APPROVED);
-        m.setApprovedBy(approver);
-        m.setApprovedAt(LocalDateTime.now());
-        m.setUpdatedAt(LocalDateTime.now());
-        return cell(mappings.save(m));
+        return saveCell(m);
     }
 
     @Transactional
     public MappingCellDto declineSuggestion(MappingActionRequest req) {
-        CoPoMapping m = resolveMapping(req);
+        CoPoMapping m = loadRevision(req.mappingId(), req.version());
         String poCode = m.getPo().getCode();
         mappings.delete(m);
-        return new MappingCellDto(null, poCode, 0, null, null, null, null, null, false);
+        flushMappings();
+        return emptyCell(poCode);
     }
 
     @Transactional
-    public MappingCellDto approve(Long mappingId, String approver) {
-        CoPoMapping m = mappings.findById(mappingId)
-                .orElseThrow(() -> ApiException.notFound("Mapping not found"));
+    public MappingCellDto move(MappingMoveRequest req) {
+        CoPoMapping m = loadRevision(req.mappingId(), req.version());
+        if (req.targetPo() == null || req.targetPo().isBlank()) throw ApiException.badRequest("Select a target PO.");
+        ProgramOutcome po = posRepo.findByCode(req.targetPo().trim().toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> ApiException.badRequest("Unknown target program outcome."));
+        if (m.getPo().getId().equals(po.getId())) return cell(m);
+        if (mappings.findByOutcomeIdAndPoId(m.getOutcome().getId(), po.getId()).isPresent()) throw changed();
+        m.setPo(po);
+        m.setConfidence(null);
+        m.setStatus(MappingStatus.SUGGESTED);
+        m.setApprovedBy(null);
+        m.setApprovedAt(null);
+        m.setUserEdited(true);
+        m.setUpdatedAt(LocalDateTime.now());
+        return saveCell(m);
+    }
+
+    @Transactional
+    public MappingCellDto approve(Long mappingId, Long version, String approver) {
+        CoPoMapping m = loadRevision(mappingId, version);
+        if (m.getStrength() <= 0) throw ApiException.badRequest("Set a strength above zero before approving.");
         approveOne(m, approver);
-        return cell(m);
+        return saveCell(m);
     }
 
     @Transactional
-    public int approveAll(Long courseId, String approver) {
+    public int approveAll(Long courseId, MappingBulkApprovalRequest req, String approver) {
         courseService.requireCourse(courseId);
-        int n = 0;
-        for (CoPoMapping m : mappings.findAllForCourse(courseId)) {
-            if (m.getStrength() > 0 && m.getStatus() != MappingStatus.APPROVED) {
-                approveOne(m, approver);
-                n++;
-            }
-        }
-        return n;
+        if (req == null || req.mappings() == null) throw ApiException.badRequest("Provide the mapping revisions to approve.");
+        List<CoPoMapping> pending = mappings.findAllForCourse(courseId).stream()
+                .filter(m -> m.getStrength() > 0 && m.getStatus() != MappingStatus.APPROVED).toList();
+        Set<MappingRevision> current = new HashSet<>();
+        pending.forEach(m -> current.add(new MappingRevision(m.getId(), m.getVersion())));
+        if (req.mappings().size() != current.size() || !current.equals(new HashSet<>(req.mappings()))) throw changed();
+        pending.forEach(m -> approveOne(m, approver));
+        flushMappings();
+        return pending.size();
     }
 
     @Transactional
@@ -346,6 +348,7 @@ public class MappingService {
             }
         }
 
+        flushMappings();
         return new MappingUploadResultDto(errors.isEmpty(), imported, updated, bloomUpdated, errors);
     }
 
@@ -570,18 +573,35 @@ public class MappingService {
         return out;
     }
 
-    private CoPoMapping resolveMapping(MappingActionRequest req) {
-        if (req != null && req.mappingId() != null) {
-            return mappings.findById(req.mappingId())
-                    .orElseThrow(() -> ApiException.notFound("Mapping not found"));
+    private CoPoMapping loadRevision(Long mappingId, Long version) {
+        if (mappingId == null) throw ApiException.badRequest("Choose a mapping.");
+        CoPoMapping m = mappings.findById(mappingId).orElseThrow(MappingService::changed);
+        requireRevision(m, mappingId, version);
+        return m;
+    }
+
+    private static void requireRevision(CoPoMapping m, Long mappingId, Long version) {
+        if (m == null) {
+            if (mappingId != null || version != null) throw changed();
+        } else if (version == null || !Objects.equals(mappingId, m.getId()) ||
+                !Objects.equals(version, m.getVersion())) {
+            throw changed();
         }
-        if (req == null || req.outcomeId() == null || req.po() == null) {
-            throw ApiException.badRequest("Provide mappingId or both outcomeId and po.");
-        }
-        ProgramOutcome po = posRepo.findByCode(req.po().trim().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> ApiException.badRequest("Unknown program outcome " + req.po()));
-        return mappings.findByOutcomeIdAndPoId(req.outcomeId(), po.getId())
-                .orElseThrow(() -> ApiException.notFound("Mapping not found for CO and " + po.getCode()));
+    }
+
+    private static ApiException changed() {
+        return new ApiException(HttpStatus.CONFLICT,
+                "This mapping changed after you opened it. Review the latest version before trying again.");
+    }
+
+    private MappingCellDto saveCell(CoPoMapping m) {
+        try { return cell(mappings.saveAndFlush(m)); }
+        catch (OptimisticLockingFailureException | DataIntegrityViolationException e) { throw changed(); }
+    }
+
+    private void flushMappings() {
+        try { mappings.flush(); }
+        catch (OptimisticLockingFailureException | DataIntegrityViolationException e) { throw changed(); }
     }
 
     private void approveOne(CoPoMapping m, String approver) {
@@ -589,15 +609,18 @@ public class MappingService {
         m.setStatus(MappingStatus.APPROVED);
         m.setApprovedBy(approver);
         m.setApprovedAt(LocalDateTime.now());
-        mappings.save(m);
     }
 
     private static String emptyToNull(String s) {
         return s == null || s.isBlank() ? null : s;
     }
 
+    private static MappingCellDto emptyCell(String po) {
+        return new MappingCellDto(null, po, 0, null, null, null, null, null, false, null);
+    }
+
     private static MappingCellDto cell(CoPoMapping m) {
         return new MappingCellDto(m.getId(), m.getPo().getCode(), m.getStrength(), m.getConfidence(),
-                m.getJustification(), m.getStatus().name(), m.getApprovedBy(), m.getApprovedAt(), m.isUserEdited());
+                m.getJustification(), m.getStatus().name(), m.getApprovedBy(), m.getApprovedAt(), m.isUserEdited(), m.getVersion());
     }
 }

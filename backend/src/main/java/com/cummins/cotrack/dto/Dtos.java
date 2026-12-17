@@ -25,7 +25,7 @@ public final class Dtos {
     public record UpdateOutcomeRequest(String description, List<Integer> bloomLevels) {}
 
     public record MappingCellDto(Long mappingId, String po, int strength, Integer confidence, String justification,
-                                 String status, String approvedBy, LocalDateTime approvedAt, boolean userEdited) {}
+                                 String status, String approvedBy, LocalDateTime approvedAt, boolean userEdited, Long version) {}
 
     public record MappingRowDto(Long outcomeId, int coNumber, String description, List<Integer> bloomLevels,
                                 boolean placeholder, List<MappingCellDto> cells) {}
@@ -35,10 +35,15 @@ public final class Dtos {
 
     public record SuggestResultDto(int created, int updated, int removed, int skippedApproved, int skippedEdited) {}
 
-    public record MappingUpdateRequest(Long outcomeId, String po, Integer strength, String justification) {}
+    public record MappingUpdateRequest(Long outcomeId, String po, Integer strength, String justification,
+                                       Long mappingId, Long version) {}
 
     public record MappingActionRequest(Long mappingId, Long outcomeId, String po,
-                                     Integer strength, String justification) {}
+                                     Integer strength, String justification, Long version) {}
+
+    public record MappingMoveRequest(Long mappingId, Long version, String targetPo) {}
+    public record MappingRevision(Long mappingId, Long version) {}
+    public record MappingBulkApprovalRequest(List<MappingRevision> mappings) {}
 
     public record MappingUploadResultDto(boolean success, int importedCount, int updatedCount,
                                          int bloomUpdatedCount, List<String> errors) {}

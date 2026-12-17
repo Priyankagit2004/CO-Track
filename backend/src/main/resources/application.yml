@@ -1,14 +1,23 @@
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COTRACK_SECURE_COOKIE:false}
 
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   application:
     name: cotrack
   datasource:
     # The database "cotrack_v2" is created automatically if the MySQL user is allowed to.
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cotrack_v2?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
     username: ${DB_USER:root}
-    password: ${DB_PASSWORD:1234}
+    password: ${DB_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:

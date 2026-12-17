@@ -5,21 +5,32 @@ import type {
   SuggestResult, UpdateOutcomeRequest, UploadResult, User,
 } from "./types";
 
-const http = axios.create({ baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080/api" });
+const http = axios.create({ withCredentials: true, headers: { "X-CO-Track-Request": "1" }, baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080/api" });
 
-let currentUser: User | null = null;
-export const setApiUser = (u: User | null) => {
-  currentUser = u;
-};
-
-http.interceptors.request.use((cfg) => {
-  if (currentUser && currentUser.name.trim()) {
-    cfg.headers.set("X-User", currentUser.name.trim());
-    cfg.headers.set("X-User-Role", currentUser.role);
+export const setApiUser = (_u: User | null) => {};
+export const accountHttp = http;
+type CsrfToken = { token: string; headerName: string };
+let csrf: Promise<CsrfToken> | null = null;
+const resetCsrf = () => { csrf = null; };
+http.interceptors.request.use(async (config) => {
+  if (["post", "put", "patch", "delete"].includes(config.method ?? "")) {
+    const token = await (csrf ??= http.get<CsrfToken>("/account/csrf").then(r => r.data).catch(e => {
+      resetCsrf();
+      return Promise.reject(e);
+    }));
+    config.headers.set(token.headerName, token.token);
   }
-  return cfg;
+  return config;
 });
-
+http.interceptors.response.use(r => {
+  if (["/account/login", "/account/logout", "/account/workspace"].includes(r.config.url ?? "")) resetCsrf();
+  return r;
+}, error => {
+  if ([401,403].includes(error.response?.status)) resetCsrf();
+  if (error.response?.status === 401 && !["/account/login", "/account/me", "/account/csrf"].includes(error.config?.url))
+    window.dispatchEvent(new Event("cotrack-session-ended"));
+  return Promise.reject(error);
+});
 /** Turns any axios/blob error into a readable message. */
 export async function errorMessage(e: unknown): Promise<string> {
   if (axios.isAxiosError(e)) {
@@ -69,10 +80,14 @@ async function download(path: string, fallbackName: string, params?: Record<stri
 }
 
 export const api = {
+  deleteYear: (year: string, department?: string) =>
+    http.delete<{ status: string; year: string }>(`/years/${encodeURIComponent(year)}`, {
+      params: department ? { department } : undefined,
+    }).then((r) => r.data),
   courses: () => http.get<Course[]>("/courses").then((r) => r.data),
   course: (id: number) => http.get<CourseDetail>(`/courses/${id}`).then((r) => r.data),
-  createCourse: (req: CreateCourseRequest) =>
-    http.post<CourseDetail>("/courses", req).then((r) => r.data),
+  createCourse: (req: CreateCourseRequest, academicYear?: string, department?: string) =>
+    http.post<CourseDetail>("/courses", req, { params: { academicYear, department } }).then((r) => r.data),
   deleteCourse: (id: number) =>
     http.delete<{ status: string }>(`/courses/${id}`).then((r) => r.data),
   addOutcome: (courseId: number, req: CreateOutcomeRequest) =>
@@ -91,28 +106,34 @@ export const api = {
     fd.append("file", file);
     return http.post<MappingUploadResult>(`/courses/${id}/mappings/upload`, fd).then((r) => r.data);
   },
-  updateMapping: (outcomeId: number, po: string, strength?: number, justification?: string) =>
-    http.put<MappingCell>("/mappings", { outcomeId, po, strength, justification }).then((r) => r.data),
+  updateMapping: (outcomeId: number, po: string, strength?: number, justification?: string,
+    revision?: Pick<MappingCell, "mappingId" | "version">) =>
+    http.put<MappingCell>("/mappings", { outcomeId, po, strength, justification,
+      mappingId: revision?.mappingId, version: revision?.version }).then((r) => r.data),
+  moveMapping: (cell: MappingCell, targetPo: string) =>
+    http.post<MappingCell>("/mappings/move", { mappingId: cell.mappingId, version: cell.version, targetPo }).then((r) => r.data),
   acceptSuggestion: (req: MappingActionRequest) =>
     http.post<MappingCell>("/mappings/accept", req).then((r) => r.data),
   declineSuggestion: (req: MappingActionRequest) =>
     http.post<MappingCell>("/mappings/decline", req).then((r) => r.data),
-  approve: (mappingId: number) => http.post<MappingCell>(`/mappings/${mappingId}/approve`).then((r) => r.data),
-  approveAll: (id: number) => http.post<{ approved: number }>(`/courses/${id}/mappings/approve-all`).then((r) => r.data),
+  approve: (mappingId: number, version: number) => http.post<MappingCell>(`/mappings/${mappingId}/approve`, null,
+    { params: { version } }).then((r) => r.data),
+  approveAll: (id: number, mappings: Pick<MappingCell, "mappingId" | "version">[]) =>
+    http.post<{ approved: number }>(`/courses/${id}/mappings/approve-all`, { mappings }).then((r) => r.data),
 
-  marksSummary: (id: number) => http.get<AssessmentSummary[]>(`/courses/${id}/marks`).then((r) => r.data),
-  upload: (id: number, assessment: string, file: File) => {
+  marksSummary: (id: number, division: string) => http.get<AssessmentSummary[]>(`/courses/${id}/marks`, { params: { division } }).then((r) => r.data),
+  upload: (id: number, assessment: string, file: File, division: string) => {
     const fd = new FormData();
     fd.append("file", file);
-    return http.post<UploadResult>(`/courses/${id}/marks`, fd, { params: { assessment } }).then((r) => r.data);
+    return http.post<UploadResult>(`/courses/${id}/marks`, fd, { params: { assessment, division } }).then((r) => r.data);
   },
-  deleteMarks: (id: number, assessment: string) => http.delete(`/courses/${id}/marks/${assessment}`),
+  deleteMarks: (id: number, assessment: string, division: string) => http.delete(`/courses/${id}/marks/${assessment}`, { params: { division } }),
   downloadTemplate: (id: number, assessment: string) =>
     download(`/courses/${id}/marks/template`, "marks_template.xlsx", { assessment }),
 
   settings: (id: number) => http.get<Settings>(`/courses/${id}/settings`).then((r) => r.data),
   saveSettings: (id: number, s: Settings) => http.put<Settings>(`/courses/${id}/settings`, s).then((r) => r.data),
-  attainment: (id: number) => http.get<Attainment>(`/courses/${id}/attainment`).then((r) => r.data),
-  downloadPdf: (id: number) => download(`/courses/${id}/report.pdf`, "attainment_report.pdf"),
-  downloadXlsx: (id: number) => download(`/courses/${id}/report.xlsx`, "attainment_report.xlsx"),
+  attainment: (id: number, division?: string) => http.get<Attainment>(`/courses/${id}/attainment`, { params: { division } }).then((r) => r.data),
+  downloadPdf: (id: number, division?: string) => download(`/courses/${id}/report.pdf`, "attainment_report.pdf", division ? { division } : undefined),
+  downloadXlsx: (id: number, division?: string) => download(`/courses/${id}/report.xlsx`, "attainment_report.xlsx", division ? { division } : undefined),
 };

@@ -44,8 +44,8 @@ public class ReportService {
 
     // ---------------------------------------------------------------- PDF
 
-    public byte[] pdf(Long courseId) {
-        AttainmentDto a = attainment.compute(courseId);
+    public byte[] pdf(Long courseId,String division) {
+        AttainmentDto a = attainment.compute(courseId,division);
         CourseDto c = a.course();
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document doc = new Document(PageSize.A4.rotate(), 36, 36, 36, 36);
@@ -137,8 +137,8 @@ public class ReportService {
 
     // ---------------------------------------------------------------- Excel
 
-    public byte[] excel(Long courseId) {
-        AttainmentDto a = attainment.compute(courseId);
+    public byte[] excel(Long courseId,String division) {
+        AttainmentDto a = attainment.compute(courseId,division);
         MappingMatrixDto mx = mappingService.matrix(courseId);
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             org.apache.poi.ss.usermodel.Font bold = wb.createFont();

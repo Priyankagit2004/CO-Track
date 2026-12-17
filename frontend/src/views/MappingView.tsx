@@ -76,10 +76,21 @@ function PoDropdown({ value, pos, disabled, onChange }: PoDropdownProps) {
   );
 }
 
+interface JustificationDraft {
+  text: string;
+  version: number | null;
+  mappingId: number | null;
+  label: string;
+}
+
 export default function MappingView({ course, user, notify }: ViewProps) {
   const [data, setData] = useState<MappingMatrix | null>(null);
   const [mode, setMode] = useState<"table" | "matrix">("table");
   const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, JustificationDraft>>({});
+  const mutating = useRef(false);
+  const requestGeneration = useRef(0);
+  const courseId = course?.id;
 
   const [addingPoForCo, setAddingPoForCo] = useState<number | null>(null);
   const [newPoCode, setNewPoCode] = useState<string>("PO1");
@@ -88,35 +99,51 @@ export default function MappingView({ course, user, notify }: ViewProps) {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const canAct = user.name.trim().length > 0;
+  const canAct = user.canEdit;
+  const canApprove = user.canApprove;
 
-  const load = useCallback(async () => {
-    if (!course) {
-      setData(null);
-      return;
-    }
+  const load = useCallback(async (quiet = false) => {
+    if (courseId == null) return;
+    const generation = ++requestGeneration.current;
     try {
-      const matrix = await api.matrix(course.id);
-      setData(matrix);
+      const matrix = await api.matrix(courseId);
+      if (requestGeneration.current === generation) setData(matrix);
     } catch (e) {
-      notify(await errorMessage(e), "error");
+      if (!quiet && requestGeneration.current === generation) notify(await errorMessage(e), "error");
     }
-  }, [course, notify]);
+  }, [courseId, notify]);
 
   useEffect(() => {
     setData(null);
+    setDrafts({});
     setAddingPoForCo(null);
-    load();
+    void load();
+    const refresh = () => {
+      if (!document.hidden && !mutating.current) void load(true);
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 15000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+      requestGeneration.current++;
+    };
   }, [load]);
 
   const run = async (fn: () => Promise<void>) => {
+    if (mutating.current) return;
+    mutating.current = true;
+    requestGeneration.current++;
     setBusy(true);
     try {
       await fn();
-      await load();
     } catch (e) {
       notify(await errorMessage(e), "error");
     } finally {
+      await load(true);
+      mutating.current = false;
       setBusy(false);
     }
   };
@@ -150,19 +177,21 @@ export default function MappingView({ course, user, notify }: ViewProps) {
 
   const approveAll = () =>
     run(async () => {
-      const r = await api.approveAll(course!.id);
+      const pending = data?.rows.flatMap(row => row.cells)
+        .filter(cell => cell.mappingId != null && cell.strength > 0 && cell.status !== "APPROVED") ?? [];
+      const r = await api.approveAll(course!.id, pending.map(({ mappingId, version }) => ({ mappingId, version })));
       notify(`${r.approved} mapping(s) approved.`, "success");
     });
 
   const acceptOne = (cell: MappingCell) =>
     run(async () => {
-      await api.acceptSuggestion({ mappingId: cell.mappingId });
+      await api.acceptSuggestion({ mappingId: cell.mappingId, version: cell.version });
       notify(`${cell.po} suggestion accepted & approved.`, "success");
     });
 
   const declineOne = (cell: MappingCell) =>
     run(async () => {
-      await api.declineSuggestion({ mappingId: cell.mappingId });
+      await api.declineSuggestion({ mappingId: cell.mappingId, version: cell.version });
       notify(`${cell.po} suggestion declined and removed.`, "success");
     });
 
@@ -173,15 +202,34 @@ export default function MappingView({ course, user, notify }: ViewProps) {
   const setStrength = (row: MappingRow, cell: MappingCell, strength: number) => {
     if (strength === cell.strength || !confirmEdit(cell)) return;
     run(async () => {
-      await api.updateMapping(row.outcomeId, cell.po, strength);
+      await api.updateMapping(row.outcomeId, cell.po, strength, undefined, cell);
     });
   };
 
-  const setJustification = (row: MappingRow, cell: MappingCell, text: string) => {
-    if ((cell.justification ?? "").trim() === text.trim()) return;
-    if (!confirmEdit(cell)) return load();
-    run(async () => {
-      await api.updateMapping(row.outcomeId, cell.po, undefined, text);
+  const draftKey = (row: MappingRow, cell: MappingCell) => `${row.outcomeId}:${cell.po}`;
+
+  const discardDraft = (key: string) => setDrafts(prev => {
+    const next = { ...prev };
+    delete next[key];
+    return next;
+  });
+
+  const changeDraft = (row: MappingRow, cell: MappingCell, text: string) => {
+    const key = draftKey(row, cell);
+    setDrafts(prev => ({ ...prev, [key]: {
+      ...prev[key], text,
+      mappingId: prev[key] ? prev[key].mappingId : cell.mappingId,
+      version: prev[key] ? prev[key].version : cell.version,
+      label: `CO${row.coNumber} → ${cell.po}`,
+    } }));
+  };
+
+  const saveJustification = (row: MappingRow, cell: MappingCell, key: string, draft: JustificationDraft) => {
+    if ((cell.justification ?? "").trim() === draft.text.trim()) return discardDraft(key);
+    if (!confirmEdit(cell)) return;
+    void run(async () => {
+      await api.updateMapping(row.outcomeId, cell.po, undefined, draft.text, draft);
+      discardDraft(key);
     });
   };
 
@@ -194,8 +242,7 @@ export default function MappingView({ course, user, notify }: ViewProps) {
       return;
     }
     run(async () => {
-      await api.updateMapping(row.outcomeId, targetPo, oldCell.strength || 1, oldCell.justification ?? undefined);
-      await api.declineSuggestion({ mappingId: oldCell.mappingId });
+      await api.moveMapping(oldCell, targetPo);
       notify(`Changed CO${row.coNumber} mapping from ${oldCell.po} to ${targetPo}.`, "success");
     });
   };
@@ -203,7 +250,7 @@ export default function MappingView({ course, user, notify }: ViewProps) {
   const removeMapping = (row: MappingRow, cell: MappingCell) => {
     if (!confirmEdit(cell)) return;
     run(async () => {
-      await api.declineSuggestion({ mappingId: cell.mappingId });
+      await api.declineSuggestion({ mappingId: cell.mappingId, version: cell.version });
       notify(`Removed ${cell.po} from CO${row.coNumber}.`, "success");
     });
   };
@@ -253,6 +300,10 @@ export default function MappingView({ course, user, notify }: ViewProps) {
   if (!course) return <Empty />;
 
   const placeholder = data?.rows.some((r) => r.placeholder);
+  const visibleDrafts = new Set(data?.rows.flatMap(row => row.cells
+    .filter(cell => cell.mappingId != null && cell.strength > 0)
+    .map(cell => draftKey(row, cell))) ?? []);
+  const orphanedDrafts = Object.entries(drafts).filter(([key]) => !visibleDrafts.has(key));
 
   return (
     <div className="space-y-4">
@@ -314,7 +365,7 @@ export default function MappingView({ course, user, notify }: ViewProps) {
 
           <button
             className="btn-success"
-            disabled={busy || !canAct || !data || data.pendingCount === 0}
+            disabled={busy || !canApprove || !data || data.pendingCount === 0}
             onClick={approveAll}
           >
             Accept all{data && data.pendingCount > 0 ? ` (${data.pendingCount})` : ""}
@@ -324,7 +375,7 @@ export default function MappingView({ course, user, notify }: ViewProps) {
 
       {!canAct && (
         <div className="rounded border border-warn bg-white p-3 text-sm text-warn">
-          Enter your name and choose your role (Faculty / Coordinator / HOD) in the top bar to edit, upload, or approve mappings.
+          Your current workspace cannot edit or upload mappings for this subject. Approval is available only with permission for this subject.
         </div>
       )}
       {placeholder && (
@@ -340,6 +391,14 @@ export default function MappingView({ course, user, notify }: ViewProps) {
           <span>Strength: 1 Low · 2 Medium · 3 High (optional on upload)</span>
         </div>
       )}
+
+      {orphanedDrafts.map(([key, draft]) => (
+        <div className="rounded border border-warn bg-white p-3 text-sm" key={key}>
+          <div>The server no longer has {draft.label}. Your draft is still here to copy.</div>
+          <textarea className="input mt-2 w-full" readOnly aria-label={`Unapplied draft for ${draft.label}`} value={draft.text} />
+          <button className="btn-outline mt-2" type="button" onClick={() => discardDraft(key)}>Discard draft</button>
+        </div>
+      ))}
 
       {data && mode === "table" && (
         <div className="card overflow-x-auto">
@@ -487,14 +546,30 @@ export default function MappingView({ course, user, notify }: ViewProps) {
                             </select>
                           </td>
                           <td className="td align-top">
-                            <textarea
-                              key={`${cell.mappingId}-${cell.justification}`}
-                              className="input w-full"
-                              rows={2}
-                              defaultValue={cell.justification ?? ""}
-                              disabled={busy || !canAct}
-                              onBlur={(e) => setJustification(row, cell, e.target.value)}
-                            />
+                            {(() => {
+                              const key = draftKey(row, cell);
+                              const draft = drafts[key];
+                              const changed = draft && (draft.version !== cell.version || draft.mappingId !== cell.mappingId);
+                              return <>
+                                <textarea className="input w-full" rows={2} maxLength={1500}
+                                  aria-label={`Justification for CO${row.coNumber} ${cell.po}`}
+                                  value={draft?.text ?? cell.justification ?? ""}
+                                  disabled={busy || !canAct}
+                                  onChange={e => changeDraft(row, cell, e.target.value)} />
+                                {draft && <div className="mt-2 space-y-1">
+                                  {changed ? <>
+                                    <p className="text-xs text-warn">Another update changed this mapping. Current saved text: {cell.justification || "(empty)"}</p>
+                                    <button type="button" className="btn-outline text-xs" disabled={busy || !canAct}
+                                      onClick={() => setDrafts(prev => ({ ...prev, [key]: { ...draft, mappingId: cell.mappingId, version: cell.version } }))}>
+                                      Keep draft and use latest version
+                                    </button>
+                                  </> : <button type="button" className="btn-primary text-xs" disabled={busy || !canAct}
+                                      onClick={() => saveJustification(row, cell, key, draft)}>Save justification</button>}
+                                  <button type="button" className="btn-outline ml-1 text-xs" disabled={busy}
+                                    onClick={() => discardDraft(key)}>Discard draft</button>
+                                </div>}
+                              </>;
+                            })()}
                           </td>
                           <td className="td align-top">
                             {cell.status === "APPROVED" ? (
@@ -517,7 +592,7 @@ export default function MappingView({ course, user, notify }: ViewProps) {
                                   <button
                                     type="button"
                                     className="btn-primary text-xs"
-                                    disabled={busy || !canAct}
+                                    disabled={busy || !canApprove}
                                     onClick={() => acceptOne(cell)}
                                   >
                                     Accept

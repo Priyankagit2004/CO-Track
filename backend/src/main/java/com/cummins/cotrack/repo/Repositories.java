@@ -50,8 +50,8 @@ public final class Repositories {
         List<MarkEntry> findByCourseId(Long courseId);
 
         @Modifying
-        @Query("delete from MarkEntry m where m.course.id = :courseId and m.assessment = :assessment")
-        int deleteForAssessment(@Param("courseId") Long courseId, @Param("assessment") String assessment);
+        @Query("delete from MarkEntry m where m.course.id = :courseId and m.assessment = :assessment and m.division = :division")
+        int deleteForAssessment(@Param("courseId") Long courseId, @Param("assessment") String assessment, @Param("division") String division);
 
         @Modifying
         @Query("delete from MarkEntry m where m.course.id = :courseId")

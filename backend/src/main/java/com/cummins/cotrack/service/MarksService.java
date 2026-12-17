@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class MarksService {
-    public static final List<String> ASSESSMENTS = List.of("T1", "T2", "ESE", "PR_OR");
+    public static final List<String> ASSESSMENTS = List.of("T1", "T2", "ISE", "ESE", "PR_OR");
     private static final Pattern CO_HEADER = Pattern.compile("^CO\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
     private static final int MAX_ERRORS = 50;
     private static final int MAX_STUDENTS = 3000;
@@ -45,10 +45,16 @@ public class MarksService {
     private double componentTotal(Course c, String assessment) {
         return switch (assessment) {
             case "T1", "T2" -> c.getIseMarks() / 2.0;
+            case "ISE" -> c.getIseMarks();
             case "ESE" -> c.getEseMarks();
             case "PR_OR" -> c.getPrOrMarks();
             default -> 0;
         };
+    }
+
+    public List<String> available(Long courseId) {
+        var c=courseService.requireCourse(courseId);
+        return ASSESSMENTS.stream().filter(a->componentTotal(c,a)>0).toList();
     }
 
     private void requireComponent(Course c, String assessment) {
@@ -172,13 +178,14 @@ public class MarksService {
     // ------------------------------------------------------------------ upload
 
     @Transactional
-    public UploadResultDto upload(Long courseId, String assessmentRaw, MultipartFile file) {
+    public UploadResultDto upload(Long courseId, String assessmentRaw, MultipartFile file, String division, String actor) {
         Course course = courseService.requireCourse(courseId);
         String assessment = normaliseAssessment(assessmentRaw);
         requireComponent(course, assessment);
-        if (file == null || file.isEmpty()) throw ApiException.badRequest("Choose an .xlsx file to upload.");
+        if (file == null || file.isEmpty()) throw ApiException.badRequest("Choose an .xlsx or .csv file to upload.");
         String fn = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
-        if (!fn.endsWith(".xlsx")) throw ApiException.badRequest("Only .xlsx files are supported. Download the template and fill it in.");
+        boolean csv=fn.endsWith(".csv");
+        if (!csv && !fn.endsWith(".xlsx")) throw ApiException.badRequest("Only .xlsx and UTF-8 .csv are supported.");
 
         Set<Integer> courseCos = new HashSet<>();
         outcomes.findByCourseIdOrderByCoNumberAsc(courseId).forEach(o -> courseCos.add(o.getCoNumber()));
@@ -189,7 +196,7 @@ public class MarksService {
         int absentCells = 0;
         Set<Integer> assessedCos = new TreeSet<>();
 
-        try (InputStream in = file.getInputStream(); Workbook wb = WorkbookFactory.create(in)) {
+        try (InputStream in = file.getInputStream(); Workbook wb = csv ? MarksCsv.read(in) : WorkbookFactory.create(in)) {
             Sheet sh = wb.getSheetAt(0);
             FormulaEvaluator ev = wb.getCreationHelper().createFormulaEvaluator();
             Row row0 = sh.getRow(0);
@@ -249,7 +256,7 @@ public class MarksService {
                         continue;
                     }
                     if (mv == null) continue; // question not assessed / unused
-                    if (!(mv instanceof Double d) || d <= 0) {
+                    if (!(mv instanceof Double d) || !Double.isFinite(d) || d <= 0) {
                         errors.add("MAX_MARKS " + ref(1, c) + " for '" + label + "' must be a number greater than 0.");
                         continue;
                     }
@@ -292,7 +299,7 @@ public class MarksService {
                     }
                     Object mv = value(row0.getCell(c), ev);
                     if (mv == null) continue;
-                    if (!(mv instanceof Double d) || d <= 0) {
+                    if (!(mv instanceof Double d) || !Double.isFinite(d) || d <= 0) {
                         errors.add("MAX_MARKS " + ref(0, c) + " must be a number greater than 0 (or empty if " + h + " is not assessed).");
                         continue;
                     }
@@ -344,6 +351,10 @@ public class MarksService {
                     errors.add("More than " + MAX_STUDENTS + " students in one sheet is not supported.");
                     break;
                 }
+                if(roll.length()>40 || name.length()>160) {
+                    errors.add("Row " + (r+1) + ": roll number or student name is too long.");
+                    continue;
+                }
                 students.add(roll);
 
                 // Accumulate per-CO obtained marks and track whether student attempted at least one question for that CO
@@ -364,7 +375,7 @@ public class MarksService {
                             || (v instanceof String s2 && s2.trim().equalsIgnoreCase("ABSENT"))) {
                         // Question skipped or absent -> contributes 0 marks; coPresent remains unchanged
                     } else if (v instanceof Double d) {
-                        if (d < 0 || d > qMax + 1e-9) {
+                        if (!Double.isFinite(d) || d < 0 || d > qMax + 1e-9) {
                             errors.add(ref(r, c) + " (" + colLabel.get(c) + "): marks " + trim(d)
                                     + " must be between 0 and " + trim(qMax) + ".");
                             continue;
@@ -410,7 +421,8 @@ public class MarksService {
             return new UploadResultDto(false, assessment, 0, 0, 0, false, errors);
         }
 
-        int removed = marks.deleteForAssessment(courseId, assessment);
+        entries.forEach(m -> {m.setDivision(division);m.setUploadedBy(actor);});
+        int removed = marks.deleteForAssessment(courseId, assessment, division);
         marks.saveAll(entries);
         return new UploadResultDto(true, assessment, students.size(), assessedCos.size(), absentCells, removed > 0, List.of());
     }
@@ -422,17 +434,18 @@ public class MarksService {
     // ------------------------------------------------------------------ summary / delete
 
     @Transactional(readOnly = true)
-    public List<AssessmentSummaryDto> summary(Long courseId) {
+    public List<AssessmentSummaryDto> summary(Long courseId,String division) {
         courseService.requireCourse(courseId);
         Map<String, Set<String>> students = new TreeMap<>();
         Map<String, Set<Integer>> cos = new HashMap<>();
         Map<String, Integer> absent = new HashMap<>();
         Map<String, LocalDateTime> at = new HashMap<>();
         for (MarkEntry m : marks.findByCourseId(courseId)) {
-            students.computeIfAbsent(m.getAssessment(), k -> new HashSet<>()).add(m.getRollNo());
+            if(division!=null && !division.equals(m.getDivision())) continue;
+            students.computeIfAbsent(m.getAssessment(), k -> new HashSet<>()).add(Objects.toString(m.getDivision(),"")+"|"+m.getRollNo());
             cos.computeIfAbsent(m.getAssessment(), k -> new HashSet<>()).add(m.getCoNumber());
             if (m.isAbsent()) absent.merge(m.getAssessment(), 1, Integer::sum);
-            at.put(m.getAssessment(), m.getUploadedAt());
+            if(m.getUploadedAt()!=null) at.merge(m.getAssessment(),m.getUploadedAt(),(x,y)->x.isAfter(y)?x:y);
         }
         List<AssessmentSummaryDto> out = new ArrayList<>();
         for (String a : ASSESSMENTS) {
@@ -444,9 +457,9 @@ public class MarksService {
     }
 
     @Transactional
-    public void delete(Long courseId, String assessmentRaw) {
+    public void delete(Long courseId, String assessmentRaw, String division) {
         courseService.requireCourse(courseId);
-        marks.deleteForAssessment(courseId, normaliseAssessment(assessmentRaw));
+        marks.deleteForAssessment(courseId, normaliseAssessment(assessmentRaw), division);
     }
 
     // ------------------------------------------------------------------ cell helpers

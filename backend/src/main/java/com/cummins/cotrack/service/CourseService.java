@@ -38,6 +38,10 @@ public class CourseService {
                 c.getCredits(), c.getIseMarks(), c.getEseMarks(), c.getPrOrMarks(), c.getTotalMarks());
     }
 
+    public static CourseDto withDisplayCode(CourseDto c,String code){
+        return new CourseDto(c.id(),code,c.name(),c.courseType(),c.year(),c.semester(),c.credits(),c.iseMarks(),c.eseMarks(),c.prOrMarks(),c.totalMarks());
+    }
+
     public static PoDto toDto(ProgramOutcome p) {
         return new PoDto(p.getCode(), p.getNumber(), p.getTitle(), p.getDescription());
     }
@@ -238,7 +242,7 @@ public class CourseService {
         return settings.findByCourseId(courseId).orElseGet(() -> {
             CourseSettings s = new CourseSettings();
             s.setCourse(requireCourse(courseId));
-            return settings.save(s);
+            return s;
         });
     }
 
@@ -258,6 +262,7 @@ public class CourseService {
         s.setPassPercent(req.passPercent());
         s.setLevel1Upper(req.level1Upper());
         s.setLevel2Upper(req.level2Upper());
+        settings.save(s);
         return new SettingsDto(s.getPassPercent(), s.getLevel1Upper(), s.getLevel2Upper());
     }
 }
